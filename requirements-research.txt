@@ -1,0 +1,6 @@
+# Everything the notebooks and research/ need. The DocTask app itself is not required.
+pandas>=2.2
+matplotlib>=3.8
+jupyter>=1.0
+nbstripout>=0.7
+optuna>=3.6
