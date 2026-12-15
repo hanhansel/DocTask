@@ -1,0 +1,164 @@
+{# A document's ✏️ rows (left) and its printout (right), shared by the preview popup of Create
+   Document and the detail pages; filled by static/assets/js/document-panel.js.
+   Include it once per page, with panel_id set.  Without scripts in the printout, an uploaded
+   template can never open the print dialog by itself. #}
+<style>
+    .doc-panel-rows {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+    }
+
+    .doc-panel-row + .doc-panel-row {
+        border-top: 1px solid #e2e8f0;
+        margin-top: 10px;
+        padding-top: 10px;
+    }
+
+    .doc-panel-row-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .doc-panel-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+
+    .doc-panel-pencil {
+        border: 0;
+        background: none;
+        color: #94a3b8;
+        padding: 0 2px;
+        font-size: 12.5px;
+        line-height: 1;
+    }
+
+    .doc-panel-pencil:hover {
+        color: #0071e3;
+    }
+
+    /* One row at a time: the other pencils step back while a row is being edited. */
+    .doc-panel.is-editing .doc-panel-pencil {
+        visibility: hidden;
+    }
+
+    .doc-panel-value {
+        font-size: 13.5px;
+        color: #1d1d1f;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .doc-panel-value ol {
+        margin: 0;
+        padding-left: 18px;
+    }
+
+    .doc-panel-row.is-editing {
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px #bfdbfe;
+        padding: 8px 10px;
+    }
+
+    .doc-panel-editor .form-control,
+    .doc-panel-editor .form-select {
+        border-radius: 8px;
+        font-size: 13px;
+    }
+
+    .doc-panel-list-row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+
+    .doc-panel-list-row .doc-panel-qty {
+        width: 70px;
+        flex: none;
+    }
+
+    .doc-panel-list-row .doc-panel-uom {
+        width: 84px;
+        flex: none;
+    }
+
+    .doc-panel-error {
+        color: #dc2626;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-top: 6px;
+        white-space: pre-line;
+    }
+
+    .doc-panel-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .doc-panel-frame {
+        display: block;
+        width: 100%;
+        height: 60vh;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #f1f5f9;
+    }
+
+    /* Wide screens: both sides get one fixed height and only their inside scrolls.  A page
+       sets --doc-panel-height; the popup lets the panel fill its body instead. */
+    @media (min-width: 992px) {
+        .doc-panel-rows,
+        .doc-panel-frame {
+            height: var(--doc-panel-height, 75vh);
+        }
+
+        .doc-panel-rows {
+            overflow-y: auto;
+        }
+    }
+
+    .doc-panel-toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 2000;
+        background: #16a34a;
+        color: #fff;
+        border-radius: 20px;
+        padding: 8px 18px;
+        font-size: 13.5px;
+        font-weight: 600;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .doc-panel-toast.show {
+        opacity: 1;
+        transform: none;
+    }
+</style>
+<script src="{{ url_for('static', filename='assets/js/document-panel.js') }}"></script>
+<div class="doc-panel" id="{{ panel_id }}">
+    <div class="row g-3 doc-panel-body">
+        <div class="col-lg-4">
+            <div class="doc-panel-rows" data-panel-rows></div>
+        </div>
+        <div class="col-lg-8">
+            <div class="alert alert-warning d-none mb-0" data-panel-print-error
+                style="border-radius: 12px; white-space: pre-wrap;"></div>
+            <iframe class="doc-panel-frame" data-panel-frame title="Print preview" sandbox="allow-same-origin"></iframe>
+        </div>
+    </div>
+</div>

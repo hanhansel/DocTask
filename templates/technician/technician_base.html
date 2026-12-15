@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+    <title>{% block page_title %}DocTask{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================
+           TECH SHELL — ROOT DESIGN TOKENS
+        ============================================ */
+        :root {
+            --tech-primary:      #0071e3;
+            --tech-primary-dark: #0058b0;
+            --tech-primary-glow: rgba(0,113,227,0.22);
+            --tech-bg:           #f2f2f7;
+            --tech-card:         #ffffff;
+            --tech-topbar:       #0f172a;
+            --tech-text:         #1d1d1f;
+            --tech-text-2:       #3c3c43;
+            --tech-muted:        #86868b;
+            --tech-border:       #e8e8ed;
+            --tech-success:      #10b981;
+            --tech-warning:      #f59e0b;
+            --tech-danger:       #ef4444;
+            --tech-nav-h:        68px;
+            --tech-topbar-h:     56px;
+            --safe-bottom:       env(safe-area-inset-bottom, 0px);
+            --safe-top:          env(safe-area-inset-top, 0px);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 15px;
+            color: var(--tech-text);
+            background: var(--tech-bg);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ============================================
+           FIXED TOP BAR
+        ============================================ */
+        .tech-topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: calc(var(--tech-topbar-h) + var(--safe-top));
+            padding-top: var(--safe-top);
+            background: var(--tech-topbar);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-left: 20px;
+            padding-right: 20px;
+            z-index: 1000;
+            box-shadow: 0 1px 0 rgba(255,255,255,0.05), 0 2px 20px rgba(0,0,0,0.3);
+        }
+
+        .tech-brand {
+            font-size: 19px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.5px;
+            line-height: 1;
+        }
+
+        .tech-brand span {
+            color: rgba(255,255,255,0.38);
+            font-weight: 400;
+            font-size: 14px;
+            margin-left: 3px;
+        }
+
+        .tech-user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0071e3 0%, #00c6ff 100%);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0;
+            box-shadow: 0 2px 10px rgba(0,113,227,0.4);
+            flex-shrink: 0;
+        }
+
+        /* ============================================
+           MAIN CONTENT AREA
+        ============================================ */
+        .tech-main {
+            padding-top: calc(var(--tech-topbar-h) + var(--safe-top));
+            padding-bottom: calc(var(--tech-nav-h) + var(--safe-bottom) + 8px);
+            min-height: 100dvh;
+        }
+
+        .tech-shell {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px 16px 0;
+        }
+
+        @media (min-width: 700px) {
+            .tech-shell {
+                max-width: 640px;
+                padding: 24px 24px 0;
+            }
+        }
+
+        /* ============================================
+           FLASH MESSAGES
+        ============================================ */
+        .tech-flash-zone {
+            position: fixed;
+            top: calc(var(--tech-topbar-h) + var(--safe-top) + 10px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1200;
+            width: min(480px, calc(100vw - 32px));
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .tech-flash {
+            padding: 13px 16px;
+            border-radius: 14px;
+            font-size: 13.5px;
+            font-weight: 500;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06);
+            animation: techFlashIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: all;
+            cursor: pointer;
+        }
+
+        .tech-flash-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .tech-flash-danger  { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+        .tech-flash-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+        .tech-flash-info    { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+        .tech-flash-message { background: #f8fafc; color: var(--tech-text); border: 1px solid var(--tech-border); }
+
+        @keyframes techFlashIn {
+            from { opacity: 0; transform: translateY(-12px) scale(0.95); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ============================================
+           FIXED 4-TAB BOTTOM NAV
+        ============================================ */
+        .tech-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: calc(var(--tech-nav-h) + var(--safe-bottom));
+            padding-bottom: var(--safe-bottom);
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-top: 1px solid rgba(0,0,0,0.08);
+            display: flex;
+            align-items: stretch;
+            z-index: 1000;
+            box-shadow: 0 -4px 30px rgba(0,0,0,0.07);
+        }
+
+        .tech-nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #b0b0bb;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            gap: 5px;
+            transition: color 0.2s ease;
+            padding: 8px 0 2px;
+            position: relative;
+        }
+
+        .tech-nav-item i {
+            font-size: 21px;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .tech-nav-item.active {
+            color: var(--tech-primary);
+        }
+
+        .tech-nav-item.active i {
+            transform: scale(1.15) translateY(-1px);
+        }
+
+        .tech-nav-item.active::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 32px;
+            height: 3px;
+            background: var(--tech-primary);
+            border-radius: 0 0 4px 4px;
+        }
+
+        /* ============================================
+           SHARED CARD STYLES
+        ============================================ */
+        .tech-card {
+            background: var(--tech-card);
+            border-radius: 20px;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.05), 0 1px 4px rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 14px;
+            transition: box-shadow 0.2s ease;
+        }
+
+        /* ============================================
+           TYPOGRAPHY UTILITIES
+        ============================================ */
+        .tech-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--tech-text);
+            letter-spacing: -0.5px;
+        }
+
+        .tech-subtitle {
+            font-size: 13px;
+            color: var(--tech-muted);
+            margin-top: 2px;
+        }
+
+        .tech-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--tech-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        /* ============================================
+           BUTTONS
+        ============================================ */
+        .tech-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 18px;
+            border-radius: 14px;
+            font-size: 13.5px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            font-family: 'Inter', sans-serif;
+            white-space: nowrap;
+            line-height: 1;
+        }
+
+        .tech-btn:active { transform: scale(0.97); }
+
+        .tech-btn-primary {
+            background: var(--tech-primary);
+            color: #ffffff;
+            box-shadow: 0 2px 12px var(--tech-primary-glow);
+        }
+        .tech-btn-primary:hover { background: var(--tech-primary-dark); color: #ffffff; }
+
+        .tech-btn-ghost {
+            background: #f2f2f7;
+            color: var(--tech-text-2);
+            border: 1px solid var(--tech-border);
+        }
+        .tech-btn-ghost:hover { background: #e8e8ed; color: var(--tech-text); }
+
+        .tech-btn-danger {
+            background: var(--tech-danger);
+            color: #ffffff;
+        }
+        .tech-btn-danger:hover { background: #dc2626; color: #ffffff; }
+
+        .tech-btn-success {
+            background: var(--tech-success);
+            color: #ffffff;
+        }
+        .tech-btn-success:hover { background: #059669; color: #ffffff; }
+
+        .tech-btn-sm  { padding: 7px 13px; font-size: 12.5px; border-radius: 10px; }
+        .tech-btn-lg  { padding: 14px 24px; font-size: 15px; border-radius: 16px; }
+        .tech-btn-full { width: 100%; }
+
+        /* ============================================
+           STATUS BADGES
+        ============================================ */
+        .tech-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .tech-status-online      { background: #ecfdf5; color: #065f46; }
+        .tech-status-ongoing     { background: #eff6ff; color: #1d4ed8; }
+        .tech-status-pending     { background: #fffbeb; color: #92400e; }
+        .tech-status-revision    { background: #fef2f2; color: #991b1b; }
+        .tech-status-completed   { background: #f0fdf4; color: #166534; }
+        .tech-status-waiting     { background: #fefce8; color: #854d0e; }
+        .tech-status-cancelled   { background: #f9fafb; color: #6b7280; }
+
+        /* ============================================
+           FORM ELEMENTS
+        ============================================ */
+        .tech-input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1.5px solid var(--tech-border);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            color: var(--tech-text);
+            background: #fafafa;
+            outline: none;
+            transition: border-color 0.2s ease, background 0.2s ease;
+            -webkit-appearance: none;
+        }
+        .tech-input:focus {
+            border-color: var(--tech-primary);
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(0,113,227,0.08);
+        }
+        textarea.tech-input { resize: vertical; min-height: 96px; }
+
+        /* ============================================
+           TOAST NOTIFICATION (JS-triggered)
+        ============================================ */
+        .tech-toast {
+            position: fixed;
+            top: calc(var(--tech-topbar-h) + var(--safe-top) + 10px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            width: min(480px, calc(100vw - 32px));
+            padding: 13px 16px;
+            border-radius: 14px;
+            font-size: 13.5px;
+            font-weight: 500;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: techFlashIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+        .tech-toast-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .tech-toast-danger  { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+
+        /* ============================================
+           POPUP (OK dialog, change-password form)
+        ============================================ */
+        .tech-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            background: rgba(15, 23, 42, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .tech-overlay[hidden] { display: none; }
+        .tech-sheet {
+            width: min(400px, 100%);
+            background: var(--tech-card);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+        }
+        .tech-dialog { text-align: center; }
+        .tech-dialog-icon { font-size: 28px; color: var(--tech-danger); margin-bottom: 10px; }
+        .tech-dialog-text { font-size: 14px; color: var(--tech-text); margin: 0 0 16px; line-height: 1.5; }
+
+        /* ============================================
+           SCROLLBAR
+        ============================================ */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+        {% block tech_extra_styles %}{% endblock %}
+    </style>
+    <script src="{{ url_for('static', filename='assets/js/password-reveal.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='assets/js/photo-upload.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='assets/js/change-password.js') }}" defer></script>
+</head>
+<body>
+    <!-- ===================== FIXED TOP BAR ===================== -->
+    <header class="tech-topbar">
+        <span class="tech-brand">DocTask</span>
+        <div class="tech-user-avatar" title="{{ session.get('user_name', 'Technician') }}">
+            {{ (session.get('user_name') or 'T')[0].upper() }}
+        </div>
+    </header>
+
+    <!-- ===================== FLASH MESSAGES ===================== -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="tech-flash-zone" id="techFlashZone">
+        {% for category, msg in messages %}
+        <div class="tech-flash tech-flash-{{ category }}" onclick="this.parentElement.remove()">
+            {% if category == 'success' %}<i class="fa-solid fa-circle-check"></i>
+            {% elif category == 'danger' %}<i class="fa-solid fa-circle-exclamation"></i>
+            {% elif category == 'warning' %}<i class="fa-solid fa-triangle-exclamation"></i>
+            {% else %}<i class="fa-solid fa-circle-info"></i>{% endif %}
+            {{ msg }}
+        </div>
+        {% endfor %}
+    </div>
+    <script>
+        (function() {
+            var zone = document.getElementById('techFlashZone');
+            if (!zone) return;
+            setTimeout(function() {
+                zone.style.opacity = '0';
+                setTimeout(function() { if (zone) zone.remove(); }, 400);
+            }, 4200);
+        })();
+    </script>
+    {% endif %}
+    {% endwith %}
+
+    <!-- ===================== PAGE CONTENT ===================== -->
+    <main class="tech-main">
+        <div class="tech-shell">
+            {% block tech_content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- ===================== 3-TAB BOTTOM NAV ===================== -->
+    <nav class="tech-bottom-nav">
+        <a href="{{ url_for('technician.dashboard') }}"
+           class="tech-nav-item {{ 'active' if active_tab == 'calendar' else '' }}"
+           id="nav-calendar">
+            <i class="fa-solid fa-calendar-days"></i>
+            <span>Calendar</span>
+        </a>
+        <a href="{{ url_for('technician.documents') }}"
+           class="tech-nav-item {{ 'active' if active_tab == 'documents' else '' }}"
+           id="nav-documents">
+            <i class="fa-solid fa-file-lines"></i>
+            <span>Documents</span>
+        </a>
+        <a href="{{ url_for('technician.settings') }}"
+           class="tech-nav-item {{ 'active' if active_tab == 'settings' else '' }}"
+           id="nav-settings">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+        </a>
+    </nav>
+
+    <!-- ===================== SHARED JS UTILITIES ===================== -->
+    <script>
+    (function() {
+        const token = document.querySelector('meta[name="csrf-token"]').content;
+        function addCsrfField(form) {
+            if ((form.method || 'get').toLowerCase() === 'post' && !form.querySelector('[name="csrf_token"]')) {
+                const input = document.createElement('input');
+                input.type = 'hidden'; input.name = 'csrf_token'; input.value = token;
+                form.appendChild(input);
+            }
+        }
+        document.querySelectorAll('form').forEach(addCsrfField);
+        document.addEventListener('submit', event => addCsrfField(event.target));
+        const nativeFetch = window.fetch;
+        window.fetch = function(input, init = {}) {
+            const method = (init.method || 'GET').toUpperCase();
+            if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+                const headers = new Headers(init.headers || {});
+                headers.set('X-CSRFToken', token);
+                init = { ...init, headers };
+            }
+            return nativeFetch(input, init);
+        };
+    })();
+
+    /**
+     * A small popup with one OK button, for messages the technician must not miss
+     * (e.g. an upload the server refused). The message is shown as plain text.
+     */
+    function showDialog(message) {
+        var overlay = document.createElement('div');
+        overlay.className = 'tech-overlay';
+        overlay.innerHTML =
+            '<div class="tech-sheet tech-dialog" role="alertdialog" aria-modal="true">' +
+                '<i class="fa-solid fa-circle-exclamation tech-dialog-icon"></i>' +
+                '<p class="tech-dialog-text"></p>' +
+                '<button type="button" class="tech-btn tech-btn-primary tech-btn-full">OK</button>' +
+            '</div>';
+        overlay.querySelector('.tech-dialog-text').textContent = message;
+        function close() { overlay.remove(); }
+        overlay.querySelector('button').addEventListener('click', close);
+        overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+        document.body.appendChild(overlay);
+        overlay.querySelector('button').focus();
+    }
+
+    /**
+     * Show a transient toast notification.
+     * type: 'success' | 'danger'
+     */
+    function showToast(message, type) {
+        type = type || 'success';
+        var existing = document.querySelector('.tech-toast');
+        if (existing) existing.remove();
+        var toast = document.createElement('div');
+        toast.className = 'tech-toast tech-toast-' + type;
+        var icon = type === 'success'
+            ? '<i class="fa-solid fa-circle-check"></i>'
+            : '<i class="fa-solid fa-circle-exclamation"></i>';
+        toast.innerHTML = icon + ' ' + message;
+        document.body.appendChild(toast);
+        setTimeout(function() {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.4s ease';
+            setTimeout(function() { toast.remove(); }, 400);
+        }, 3000);
+    }
+    </script>
+    {% block tech_scripts %}{% endblock %}
+</body>
+</html>

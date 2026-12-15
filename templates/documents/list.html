@@ -1,0 +1,424 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<style>
+    .btn-apple-pill {
+        border-radius: 20px !important;
+        padding: 8px 20px !important;
+        font-weight: 600 !important;
+        transition: all 0.2s ease !important;
+    }
+
+    .btn-apple-pill:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
+    }
+
+    .th-dropdown-btn {
+        background: transparent;
+        border: none;
+        padding: 0;
+        font-weight: 700;
+        font-size: 13px;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .th-dropdown-btn:hover {
+        color: #0071e3;
+    }
+
+    .th-dropdown-btn:after {
+        display: none !important;
+    }
+</style>
+
+<div class="page-container-clean container-fluid">
+    <!-- TOP HEADER WITH SEARCH & ACTION BUTTON -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="page-title-clean">{{ page_title }}</h1>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- SEARCH BAR (SQL WHERE %TEXT% ON DOCUMENT NO. & CLIENT) -->
+            <form method="GET" action="{{ url_for('documents.list_docs') }}" class="m-0 position-relative">
+                {% if is_storage %}<input type="hidden" name="storage" value="1">{% endif %}
+                {% if filter_type != 'all' %}<input type="hidden" name="type" value="{{ filter_type }}">{% endif %}
+                {% if selected_tech_id %}<input type="hidden" name="tech_id" value="{{ selected_tech_id }}">{% endif %}
+                {% if status_filter != 'all' %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+
+                <i class="fa-solid fa-search position-absolute text-muted" style="left: 14px; top: 50%; transform: translateY(-50%); font-size: 13px;"></i>
+                <input type="text" name="q" class="form-control form-control-sm" placeholder="Search number / client..." value="{{ search }}" style="border-radius: 20px; padding-left: 36px; padding-right: 32px; width: 250px; height: 38px; background: #ffffff; border: 1px solid #cbd5e1; font-size: 13px;">
+
+                {% if search %}
+                <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, status=status_filter, storage='1' if is_storage else '0') }}" class="position-absolute text-muted" style="right: 12px; top: 50%; transform: translateY(-50%); text-decoration: none;" title="Clear search">
+                    <i class="fa-solid fa-xmark"></i>
+                </a>
+                {% endif %}
+            </form>
+
+            {% if not is_storage %}
+            <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, q=search, status='pending_approval' if status_filter != 'pending_approval' else 'all') }}"
+                class="btn btn-apple-pill {{ 'btn-warning' if status_filter == 'pending_approval' else 'btn-mac-secondary' }}">
+                <i class="fa-solid fa-clock me-1"></i> Needs Approval
+            </a>
+            <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, q=search, status='hold' if status_filter != 'hold' else 'all') }}"
+                class="btn btn-apple-pill {{ 'btn-warning' if status_filter == 'hold' else 'btn-mac-secondary' }}">
+                <i class="fa-solid fa-pause me-1"></i> Hold
+            </a>
+            <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, q=search, status='not_completed' if status_filter != 'not_completed' else 'all') }}"
+                class="btn btn-apple-pill {{ 'btn-warning' if status_filter == 'not_completed' else 'btn-mac-secondary' }}"
+                title="Every SVC of a follow-up chain">
+                <i class="fa-solid fa-link me-1"></i> Not Completed
+            </a>
+            <div class="dropdown d-inline-block">
+                <button class="btn btn-mac-primary btn-apple-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fa-solid fa-plus me-1"></i> Create / Import
+                </button>
+                <ul class="dropdown-menu shadow-sm" style="border-radius: 12px; font-size: 13px;">
+                    <li>
+                        <a class="dropdown-item py-2" href="{{ url_for('documents.generator') }}">
+                            <i class="fa-solid fa-file-signature me-2 text-primary"></i> Create New Document
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider my-1"></li>
+                    <li>
+                        <a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#importModal">
+                            <i class="fa-solid fa-file-excel me-2 text-success"></i> Import from Excel
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item py-2" href="{{ export_url }}" title="Every document matching the filters, by number">
+                            <i class="fa-solid fa-file-arrow-down me-2 text-success"></i> Export Excel
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            {% else %}
+            <a href="{{ url_for('documents.list_docs', storage='1', type=filter_type, tech_id=selected_tech_id, q=search, status='void' if status_filter != 'void' else 'all') }}"
+                class="btn btn-apple-pill {{ 'btn-warning' if status_filter == 'void' else 'btn-mac-secondary' }}">
+                <i class="fa-solid fa-ban me-1"></i> Void
+            </a>
+            <a href="#" class="btn btn-mac-secondary btn-apple-pill" data-bs-toggle="modal" data-bs-target="#exportGroupModal">
+                <i class="fa-solid fa-file-arrow-down me-1 text-success"></i> Export Excel
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if is_storage %}{% include 'partials/export_group_modal.html' %}{% endif %}
+
+    <!-- Import Modal -->
+    <div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="importModalLabel">
+                        <i class="fa-solid fa-file-excel text-success me-2"></i> Import SVC & XPRJ Documents
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{ url_for('documents.import_upload') }}" method="POST" enctype="multipart/form-data">
+                    <div class="modal-body">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <p class="text-muted small mb-3">
+                            Upload an Excel file (.xlsx) with SVC and/or XPRJ document data.
+                        </p>
+                        
+                        <div class="mb-4 text-center">
+                            <label for="excel_file" class="form-label fw-bold d-block mb-2">Choose a .xlsx / .xls file</label>
+                            <input type="file" class="form-control form-control-sm" id="excel_file" name="excel_file" accept=".xlsx,.xls" required>
+                        </div>
+
+                        <div class="alert bg-light border-0" style="border-radius: 10px;">
+                            <h6 class="fw-bold mb-2" style="font-size: 12px;"><i class="fa-solid fa-circle-info text-primary me-1"></i> Excel Column Format:</h6>
+                            <ul class="text-muted small mb-0 ps-3">
+                                <li><strong>A:</strong> SVC Number</li>
+                                <li><strong>B:</strong> Document Date</li>
+                                <li><strong>C:</strong> Customer Name</li>
+                                <li><strong>D:</strong> Address</li>
+                                <li><strong>E:</strong> PIC</li>
+                                <li><strong>F:</strong> PIC Phone</li>
+                                <li><strong>G:</strong> Reference Number</li>
+                                <li><strong>H:</strong> Visit Type</li>
+                                <li><strong>I:</strong> Status</li>
+                                <li><strong>J:</strong> Customer Complaint <span class="fst-italic">(optional)</span></li>
+                                <li><strong>K:</strong> Follow-up of <span class="fst-italic">(optional, the number of the SVC it continues)</span></li>
+                                <li><strong>L:</strong> Follow-up Note <span class="fst-italic">(optional)</span></li>
+                            </ul>
+                            <p class="text-muted small mb-0 mt-2">
+                                One row per complaint. Rows below it with the same SVC Number, or with it left blank,
+                                add their complaint to the same document.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal" style="border-radius: 10px;">Cancel</button>
+                        <button type="submit" class="btn btn-mac-primary" style="border-radius: 10px;">Upload & Preview</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIVE FILTER BADGES (IF APPLIED) -->
+    {% if filter_type != 'all' or selected_tech_id or search or status_filter != 'all' %}
+    <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+        <span class="small text-muted fw-bold">Active Filters:</span>
+        {% if filter_type != 'all' %}
+        <span class="badge bg-primary-lt px-2 py-1 d-inline-flex align-items-center gap-1">
+            Type: {{ filter_type|upper }}
+            <a href="{{ url_for('documents.list_docs', type='all', tech_id=selected_tech_id, q=search, storage='1' if is_storage else '0') }}" class="text-primary ms-1"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+        {% endif %}
+
+        {% if status_filter == 'pending_approval' %}
+        <span class="badge bg-warning text-white px-2 py-1 d-inline-flex align-items-center gap-1">
+            Status: Needs Approval
+            <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, q=search) }}" class="text-white ms-1"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+        {% elif status_filter == 'hold' %}
+        <span class="badge bg-warning text-white px-2 py-1 d-inline-flex align-items-center gap-1">
+            Status: Hold
+            <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, q=search) }}" class="text-white ms-1"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+        {% elif status_filter == 'not_completed' %}
+        <span class="badge bg-warning text-white px-2 py-1 d-inline-flex align-items-center gap-1">
+            SVC Follow-up Chains (Not Completed)
+            <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, q=search) }}" class="text-white ms-1"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+        {% elif status_filter == 'void' %}
+        <span class="badge bg-warning text-white px-2 py-1 d-inline-flex align-items-center gap-1">
+            Status: Void
+            <a href="{{ url_for('documents.list_docs', storage='1', type=filter_type, tech_id=selected_tech_id, q=search) }}" class="text-white ms-1"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+        {% endif %}
+
+        {% if selected_tech_id %}
+        {% for tech in technicians if tech.id|string == selected_tech_id %}
+        <span class="badge bg-blue-lt text-blue px-2 py-1 d-inline-flex align-items-center gap-1">
+            Technician: {{ tech.name }}
+            <a href="{{ url_for('documents.list_docs', type=filter_type, q=search, storage='1' if is_storage else '0') }}" class="text-blue ms-1"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+        {% endfor %}
+        {% endif %}
+
+        {% if search %}
+        <span class="badge bg-light text-dark border px-2 py-1 d-inline-flex align-items-center gap-1">
+            Search: "{{ search }}"
+            <a href="{{ url_for('documents.list_docs', type=filter_type, tech_id=selected_tech_id, storage='1' if is_storage else '0') }}" class="text-dark ms-1"><i class="fa-solid fa-xmark"></i></a>
+        </span>
+        {% endif %}
+
+        <a href="{{ url_for('documents.list_docs', storage='1' if is_storage else '0') }}" class="small text-danger text-decoration-none ms-2 fw-bold">
+            <i class="fa-solid fa-rotate-left me-1"></i> Reset All Filters
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- DOCUMENT TABLE -->
+    <div class="clean-card">
+        <div class="table-responsive">
+            <table class="table-clean">
+                <thead>
+                    <tr>
+                        <th style="width: 190px;">Document Number</th>
+
+                        <!-- TYPE COLUMN WITH 'V' DROPDOWN FILTER -->
+                        <th style="width: 120px;">
+                            <div class="dropdown d-inline-block">
+                                <button class="th-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span>Type</span>
+                                    {% if filter_type != 'all' %}
+                                    <span class="badge bg-primary text-white" style="font-size: 10px; padding: 2px 5px; border-radius: 6px;">{{ filter_type|upper }}</span>
+                                    {% endif %}
+                                    <i class="fa-solid fa-chevron-down ms-1" style="font-size: 10px; opacity: 0.7;"></i>
+                                </button>
+                                <ul class="dropdown-menu shadow-sm" style="border-radius: 12px; font-size: 13px; min-width: 150px;">
+                                    <li>
+                                        <a class="dropdown-item {% if filter_type == 'all' %}active fw-bold{% endif %}" href="{{ url_for('documents.list_docs', type='all', tech_id=selected_tech_id, q=search, status=status_filter, storage='1' if is_storage else '0') }}">
+                                            All Types
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {% if filter_type == 'svc' %}active fw-bold{% endif %}" href="{{ url_for('documents.list_docs', type='svc', tech_id=selected_tech_id, q=search, status=status_filter, storage='1' if is_storage else '0') }}">
+                                            <i class="fa-solid fa-wrench me-1 text-primary"></i> SVC
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {% if filter_type == 'xprj' %}active fw-bold{% endif %}" href="{{ url_for('documents.list_docs', type='xprj', tech_id=selected_tech_id, q=search, status=status_filter, storage='1' if is_storage else '0') }}">
+                                            <i class="fa-solid fa-file-circle-plus me-1 text-warning"></i> XPRJ
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </th>
+
+                        <th>Client / Location</th>
+                        <th style="width: 130px;">{{ 'Completed' if is_storage else 'Document Date' }}</th>
+                        <th style="width: 150px;">Status</th>
+
+                        <!-- TECHNICIAN COLUMN WITH 'V' DROPDOWN FILTER -->
+                        <th style="width: 180px;">
+                            <div class="dropdown d-inline-block">
+                                <button class="th-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span>Technician</span>
+                                    {% if selected_tech_id %}
+                                    <span class="badge bg-primary text-white" style="font-size: 10px; padding: 2px 5px; border-radius: 6px;">Filter</span>
+                                    {% endif %}
+                                    <i class="fa-solid fa-chevron-down ms-1" style="font-size: 10px; opacity: 0.7;"></i>
+                                </button>
+                                <ul class="dropdown-menu shadow-sm dropdown-menu-end" style="border-radius: 12px; font-size: 13px; max-height: 280px; overflow-y: auto; min-width: 200px;">
+                                    <li>
+                                        <a class="dropdown-item {% if not selected_tech_id %}active fw-bold{% endif %}" href="{{ url_for('documents.list_docs', type=filter_type, q=search, status=status_filter, storage='1' if is_storage else '0') }}">
+                                            All Technicians
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    {% for tech in technicians %}
+                                    <li>
+                                        <a class="dropdown-item {% if selected_tech_id == tech.id|string %}active fw-bold{% endif %}" href="{{ url_for('documents.list_docs', type=filter_type, tech_id=tech.id, q=search, status=status_filter, storage='1' if is_storage else '0') }}">
+                                            <i class="fa-solid fa-user-gear me-1 text-muted"></i> {{ tech.name }}
+                                        </a>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </th>
+
+                        <th style="width: 120px; text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in documents %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('documents.view_doc', doc_type=doc.doc_type, doc_id=doc.id, storage='1' if is_storage else None) }}" class="fw-bold text-dark font-monospace text-decoration-none hover-primary">
+                                {{ doc.doc_no }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if doc.doc_type == 'svc' %}
+                            <span class="badge bg-primary-lt px-2 py-1"><i class="fa-solid fa-wrench me-1"></i> SVC</span>
+                            {% else %}
+                            <span class="badge bg-warning-lt px-2 py-1"><i class="fa-solid fa-file-circle-plus me-1"></i> XPRJ</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong class="text-dark">{{ doc.client.company_name if doc.client else '-' }}</strong>
+                            {% set work_address = doc.obj.site_address if doc.obj.site_address is not none else (doc.client.address if doc.client else '') %}
+                            {% if work_address %}
+                            <div class="text-muted small text-truncate" style="max-width: 250px;">{{ work_address }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small font-monospace">
+                            {% if is_storage and doc.completion_date %}
+                            <span class="text-success fw-bold">{{ (doc.completion_date | format_date(false)) }}</span>
+                            {% else %}
+                            {{ (doc.date | format_date(false)) if doc.date else '-' }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.status == 'Online' %}
+                            <span class="status-badge status-online">Online</span>
+                            {% elif doc.status == 'Pending Approval' %}
+                            <span class="status-badge bg-warning-lt text-warning fw-bold"><i class="fa-solid fa-clock me-1"></i> Approval</span>
+                            {% elif doc.status == 'Hold' %}
+                            <span class="status-badge status-onhold"><i class="fa-solid fa-pause me-1"></i> Hold</span>
+                            {% elif doc.status == 'Completed' %}
+                            <span class="status-badge status-completed"><i class="fa-solid fa-circle-check me-1"></i> Completed</span>
+                            {% elif doc.status == 'Void' %}
+                            <span class="status-badge bg-secondary-lt text-secondary fw-bold"><i class="fa-solid fa-ban me-1"></i> Void</span>
+                            {% else %}
+                            <span class="status-badge status-default">{{ doc.status }}</span>
+                            {% endif %}
+                            {% if doc.is_continued %}
+                            <div class="mt-1"><span class="badge bg-warning text-white" style="font-size: 10.5px;"
+                                title="Continued by another SVC">Not Completed</span></div>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            <span class="text-muted"><i class="fa-solid fa-user-gear me-1"></i> {{ doc.technicians }}</span>
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-1">
+                                <a href="{{ url_for('documents.view_doc', doc_type=doc.doc_type, doc_id=doc.id, storage='1' if is_storage else None) }}" class="btn-action text-primary" title="View Details">
+                                    <i class="fa-solid fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('documents.print_doc', doc_type=doc.doc_type, doc_id=doc.id) }}"
+                                    class="btn-action text-secondary" title="Print / Save PDF"
+                                    onclick="event.preventDefault(); printDocument(this.href);">
+                                    <i class="fa-solid fa-print"></i>
+                                </a>
+                                {% if not is_storage %}
+                                {% set blocked = completion_impacts[doc.id].blocked %}
+                                <button type="button" class="btn-action {{ 'text-secondary' if blocked else 'text-success' }}"
+                                    title="{{ blocked or 'Approve / Complete Document' }}"
+                                    onclick="openStatusConfirm(this)"
+                                    data-url="{{ url_for('documents.review_doc', doc_type=doc.doc_type, doc_id=doc.id) }}"
+                                    data-redirect="{{ request.full_path }}"
+                                    data-impacts="{{ completion_impacts[doc.id] | tojson | forceescape }}">
+                                    <i class="fa-solid fa-check-double"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-5">
+                            <i class="fa-solid fa-folder-open fa-2x mb-3 text-secondary d-block"></i>
+                            No documents match the filters or search.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if total_documents > 0 %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 px-1">
+        <span class="small text-muted">
+            Showing {{ ((page - 1) * per_page) + 1 }}–{{ [page * per_page, total_documents]|min }} of {{ total_documents }} documents
+        </span>
+        {% if total_pages > 1 %}
+        <nav aria-label="Document pagination">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('documents.list_docs', page=page - 1, storage='1' if is_storage else '0', type=filter_type, status=status_filter, q=search, tech_id=selected_tech_id, start_date=start_date, end_date=end_date, client_id=client_id) }}" aria-label="Previous">‹</a>
+                </li>
+                {% if page_numbers|first > 1 %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('documents.list_docs', page=1, storage='1' if is_storage else '0', type=filter_type, status=status_filter, q=search, tech_id=selected_tech_id, start_date=start_date, end_date=end_date, client_id=client_id) }}">1</a></li>
+                {% if page_numbers|first > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                {% endif %}
+                {% for page_number in page_numbers %}
+                <li class="page-item {% if page_number == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('documents.list_docs', page=page_number, storage='1' if is_storage else '0', type=filter_type, status=status_filter, q=search, tech_id=selected_tech_id, start_date=start_date, end_date=end_date, client_id=client_id) }}">{{ page_number }}</a>
+                </li>
+                {% endfor %}
+                {% if page_numbers|last < total_pages %}
+                {% if page_numbers|last < total_pages - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('documents.list_docs', page=total_pages, storage='1' if is_storage else '0', type=filter_type, status=status_filter, q=search, tech_id=selected_tech_id, start_date=start_date, end_date=end_date, client_id=client_id) }}">{{ total_pages }}</a></li>
+                {% endif %}
+                <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('documents.list_docs', page=page + 1, storage='1' if is_storage else '0', type=filter_type, status=status_filter, q=search, tech_id=selected_tech_id, start_date=start_date, end_date=end_date, client_id=client_id) }}" aria-label="Next">›</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% if not is_storage %}
+{% include 'partials/status_confirm_modal.html' %}
+{% endif %}
+{% endblock %}

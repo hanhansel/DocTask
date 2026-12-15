@@ -1,0 +1,444 @@
+<style>
+    /* SLEEK NAVY GLASS DESIGN - SIDEBAR */
+    .sidebar-glass {
+        background: linear-gradient(180deg, #0b1329 0%, #0f172a 100%) !important;
+        backdrop-filter: blur(24px) !important;
+        -webkit-backdrop-filter: blur(24px) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .sidebar-glass .container-fluid {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    /* LEFT-ALIGNED NAV LINKS */
+    .sidebar-glass .nav-link {
+        display: flex;
+        align-items: center;
+        padding: 9px 12px !important;
+        margin: 3px 8px !important;
+        border-radius: 10px;
+        width: calc(100% - 16px);
+        color: #94a3b8 !important;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 500;
+    }
+
+    .sidebar-glass .nav-link:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #f8fafc !important;
+    }
+
+    .sidebar-glass .nav-link.active,
+    .sidebar-glass .nav-link[aria-expanded="true"] {
+        background: rgba(56, 189, 248, 0.14) !important;
+        color: #38bdf8 !important;
+        font-weight: 600;
+    }
+
+    /* ICONS SHIFTED MORE TO THE LEFT */
+    .sidebar-glass .nav-link-icon {
+        width: 20px;
+        min-width: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start !important;
+        margin-right: 10px !important;
+        margin-left: 0 !important;
+        font-size: 14.5px;
+        opacity: 0.85;
+    }
+
+    .sidebar-glass .nav-link.active .nav-link-icon {
+        opacity: 1;
+        color: #38bdf8 !important;
+    }
+
+    .sidebar-glass .nav-link-title {
+        flex-grow: 1;
+        text-align: left;
+    }
+
+    /* DROPDOWN CHEVRON "V" */
+    .sidebar-glass .nav-link.dropdown-toggle::after {
+        content: "\f078";
+        /* FontAwesome chevron-down */
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        border: none !important;
+        font-size: 10px;
+        margin-left: auto;
+        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        opacity: 0.6;
+        color: #94a3b8;
+    }
+
+    .sidebar-glass .nav-link.dropdown-toggle[aria-expanded="true"]::after {
+        transform: rotate(180deg);
+        opacity: 1;
+        color: #38bdf8;
+    }
+
+    /* SUB-MENU (COLLAPSE - TIGHT LEFT INDENT) */
+    .sidebar-glass .collapse {
+        margin-bottom: 2px;
+    }
+
+    .sidebar-glass .collapse .nav-link {
+        padding-left: 2rem !important;
+        font-size: 13px;
+        font-weight: 500;
+        margin: 2px 8px !important;
+        color: #94a3b8 !important;
+        position: relative;
+    }
+
+    .sidebar-glass .collapse .nav-link:hover {
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    .sidebar-glass .collapse .nav-link.active-sub {
+        color: #38bdf8 !important;
+        font-weight: 600;
+        background: rgba(56, 189, 248, 0.12) !important;
+        border-radius: 8px;
+    }
+
+    .sidebar-glass .collapse .nav-link.active-sub::before {
+        content: "";
+        position: absolute;
+        left: 1.05rem;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background-color: #38bdf8;
+        box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+    }
+
+    /* PROFILE TAB */
+    .sidebar-profile-tab {
+        padding: 14px 12px;
+        background: rgba(11, 19, 41, 0.6) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .profile-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .profile-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #1e40af, #3b82f6);
+        color: #ffffff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: 700;
+        font-size: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .profile-text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .profile-name {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #f8fafc;
+        margin-bottom: 2px;
+    }
+
+    .profile-role {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-logout-icon {
+        color: #f87171;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: 0.2s ease;
+        text-decoration: none;
+        background: rgba(239, 68, 68, 0.12);
+    }
+
+    .btn-logout-icon:hover {
+        background: #ef4444;
+        color: #ffffff;
+        transform: scale(1.05);
+    }
+
+    /* GLASS LOGO (NAVY BRAND BOX) */
+    .brand-glass-box {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        padding: 10px 16px;
+        margin: 6px 8px 16px 8px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.2s ease;
+    }
+
+    .brand-glass-box:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .brand-glass-box span {
+        color: #ffffff;
+        letter-spacing: 4px;
+        font-weight: 800;
+        font-size: 20px;
+    }
+
+    /* SCROLL AREA */
+    .sidebar-menu-scroll {
+        flex-grow: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        min-height: 0;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding-bottom: 20px;
+    }
+
+    .sidebar-menu-scroll::-webkit-scrollbar {
+        display: none;
+    }
+</style>
+
+<aside class="navbar navbar-vertical navbar-expand-lg sidebar-glass" data-bs-theme="dark">
+    <div class="container-fluid d-flex flex-column h-100">
+
+        <!-- LOGO BRANDING: DocTask -->
+        <h1 class="navbar-brand mt-2 mb-2 w-100 text-center">
+            <a href="{{ url_for('system.dashboard') }}" class="brand-glass-box">
+                <span>DocTask</span>
+            </a>
+        </h1>
+
+        <div class="collapse navbar-collapse d-flex flex-column w-100" id="sidebar-menu"
+            style="flex-grow: 1; min-height: 0;">
+            <ul class="navbar-nav w-100 sidebar-menu-scroll" id="sidebar-menu-accordion">
+
+                <!-- 1. DASHBOARD -->
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'system.dashboard' %}active{% endif %}"
+                        href="{{ url_for('system.dashboard') }}">
+                        <span class="nav-link-icon"><i class="fa-solid fa-house"></i></span>
+                        <span class="nav-link-title">Dashboard</span>
+                    </a>
+                </li>
+
+                {% if can('documents', 'master_project') %}
+                <!-- 2. DOCUMENT (WITH "V" DROPDOWN) -->
+                {% set in_document = request.endpoint in ['documents.generator',
+                'documents.edit_prj', 'documents.master_projects', 'documents.update_master_project'] or
+                (request.endpoint == 'documents.prj_list' and request.args.get('storage') != '1') or
+                (request.endpoint == 'documents.ho_list' and request.args.get('storage') != '1') or (request.endpoint
+                in ['documents.list_docs', 'documents.view_doc', 'documents.edit_doc'] and request.args.get('storage')
+                != '1') %}
+                <li class="nav-item">
+                    <a class="nav-link dropdown-toggle {% if in_document %}active show{% endif %}" href="#menu-document"
+                        data-bs-toggle="collapse" role="button"
+                        aria-expanded="{% if in_document %}true{% else %}false{% endif %}">
+                        <span class="nav-link-icon"><i class="fa-solid fa-file-lines"></i></span>
+                        <span class="nav-link-title">Documents</span>
+                    </a>
+                    <div class="collapse {% if in_document %}show{% endif %}" id="menu-document"
+                        data-bs-parent="#sidebar-menu-accordion">
+                        <ul class="nav nav-pills nav-flush flex-column">
+                            {% if can('documents') %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'documents.generator' %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.generator') }}">
+                                    Create Document
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if can('documents') %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'documents.prj_list' and not request.args.get('storage') %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.prj_list') }}">
+                                    PRJ Data
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if can('documents') %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'documents.ho_list' and not request.args.get('storage') %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.ho_list') }}">
+                                    HO Data
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if can('master_project') %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint in ['documents.master_projects', 'documents.update_master_project'] %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.master_projects') }}">
+                                    Master Project
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if can('documents') %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'documents.list_docs' and not request.args.get('storage') %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.list_docs') }}">
+                                    SVC & XPRJ Data
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </li>
+                {% endif %}
+
+                <!-- 3. SCHEDULING -->
+                {% if can('scheduling') %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'scheduling.index' %}active{% endif %}"
+                        href="{{ url_for('scheduling.index') }}">
+                        <span class="nav-link-icon"><i class="fa-solid fa-calendar-days"></i></span>
+                        <span class="nav-link-title">Scheduling</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if can('storage', 'master_project') %}
+                <!-- 4. STORAGE (WITH "V" DROPDOWN) -->
+                {% set in_storage = (request.endpoint == 'documents.list_docs' and request.args.get('storage') == '1')
+                or request.endpoint in ['documents.completed_master_projects'] or (request.endpoint ==
+                'documents.prj_list' and request.args.get('storage') == '1') or (request.endpoint ==
+                'documents.ho_list' and request.args.get('storage') == '1') or request.endpoint == 'system.clients' %}
+                <li class="nav-item">
+                    <a class="nav-link dropdown-toggle {% if in_storage %}active show{% endif %}" href="#menu-storage"
+                        data-bs-toggle="collapse" role="button"
+                        aria-expanded="{% if in_storage %}true{% else %}false{% endif %}">
+                        <span class="nav-link-icon"><i class="fa-solid fa-server"></i></span>
+                        <span class="nav-link-title">Data Storage</span>
+                    </a>
+                    <div class="collapse {% if in_storage %}show{% endif %}" id="menu-storage"
+                        data-bs-parent="#sidebar-menu-accordion">
+                        <ul class="nav nav-pills nav-flush flex-column">
+                            {% if can('storage') %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'system.clients' %}active-sub{% endif %}"
+                                    href="{{ url_for('system.clients') }}">
+                                    Client Data
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if can('storage') %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'documents.list_docs' and request.args.get('storage') == '1' %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.list_docs', storage='1') }}">
+                                    SVC & XPRJ Data
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% if can('storage') %}
+                            <li class="nav-item"><a
+                                    class="nav-link {% if request.endpoint == 'documents.prj_list' and request.args.get('storage') == '1' %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.prj_list', storage='1') }}">PRJ Data</a></li>
+                            {% endif %}
+                            {% if can('storage') %}
+                            <li class="nav-item"><a
+                                    class="nav-link {% if request.endpoint == 'documents.ho_list' and request.args.get('storage') == '1' %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.ho_list', storage='1') }}">HO Data</a></li>
+                            {% endif %}
+                            {% if can('master_project') %}
+                            <li class="nav-item"><a
+                                    class="nav-link {% if request.endpoint == 'documents.completed_master_projects' %}active-sub{% endif %}"
+                                    href="{{ url_for('documents.completed_master_projects') }}">Master Project Data</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                </li>
+                {% endif %}
+
+                {# 4b. KPI #}
+                {% if can('kpi') %}
+                <li class="nav-item">
+                    <a class="nav-link dropdown-toggle" href="#menu-kpi" data-bs-toggle="collapse" role="button"
+                        aria-expanded="false">
+                        <span class="nav-link-icon"><i class="fa-solid fa-chart-line"></i></span>
+                        <span class="nav-link-title">KPI</span>
+                    </a>
+                    <div class="collapse" id="menu-kpi" data-bs-parent="#sidebar-menu-accordion">
+                        <ul class="nav nav-pills nav-flush flex-column">
+                            <li class="nav-item"><a class="nav-link" href="#">Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link" href="#">Master Project</a></li>
+                        </ul>
+                    </div>
+                </li>
+                {% endif %}
+
+                <!-- 5. SETTING -->
+                {% if can('settings') %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'system.settings' %}active{% endif %}"
+                        href="{{ url_for('system.settings') }}">
+                        <span class="nav-link-icon"><i class="fa-solid fa-gear"></i></span>
+                        <span class="nav-link-title">Settings</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                <!-- 6. ACCESS MANAGEMENT -->
+                {% if can('access') %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'system.accounts' %}active{% endif %}"
+                        href="{{ url_for('system.accounts') }}">
+                        <span class="nav-link-icon"><i class="fa-solid fa-users-gear"></i></span>
+                        <span class="nav-link-title">Access Management</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <!-- PROFILE TAB AT BOTTOM -->
+            <div class="sidebar-profile-tab w-100">
+                <div class="profile-info">
+                    <div class="profile-avatar">
+                        {{ session.get('user_name', 'U')[:1]|upper }}
+                    </div>
+                    <div class="profile-text">
+                        <span class="profile-name text-truncate" style="max-width: 120px;">
+                            {{ session.get('user_name', 'User') }}
+                        </span>
+                        <span class="profile-role">
+                            {{ session.get('role', 'Staff') }}
+                        </span>
+                    </div>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="btn-logout-icon" title="Log Out">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</aside>

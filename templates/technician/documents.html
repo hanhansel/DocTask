@@ -1,0 +1,525 @@
+{% extends "technician/technician_base.html" %}
+{% block page_title %}Documents — DocTask{% endblock %}
+
+{% block tech_extra_styles %}
+/* ============================================
+DOCUMENTS TAB + SEGMENTED FILTER & BOTTOM SHEET
+============================================ */
+
+.doc-list-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 14px;
+}
+.doc-list-title {
+font-size: 22px;
+font-weight: 800;
+color: var(--tech-text);
+letter-spacing: -0.5px;
+}
+
+/* Segmented filter bar */
+.doc-filter-bar {
+display: flex;
+background: #e5e7eb;
+padding: 4px;
+border-radius: 16px;
+gap: 4px;
+margin-bottom: 16px;
+}
+.doc-filter-pill {
+flex: 1;
+text-align: center;
+text-decoration: none;
+padding: 8px 0;
+font-size: 13px;
+font-weight: 700;
+color: #4b5563;
+border-radius: 12px;
+border: none;
+background: transparent;
+cursor: pointer;
+transition: all 0.2s ease;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 6px;
+}
+.doc-filter-pill.active {
+background: #ffffff;
+color: var(--tech-primary);
+box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.doc-filter-count {
+font-size: 11px;
+padding: 2px 7px;
+border-radius: 10px;
+background: rgba(0,0,0,0.06);
+color: inherit;
+}
+.doc-filter-pill.active .doc-filter-count {
+background: rgba(0,113,227,0.12);
+color: var(--tech-primary);
+}
+
+.doc-search-form {
+display: flex;
+gap: 8px;
+margin-bottom: 12px;
+}
+.doc-search-wrap {
+position: relative;
+flex: 1;
+}
+.doc-search-wrap i {
+position: absolute;
+left: 13px;
+top: 50%;
+transform: translateY(-50%);
+color: var(--tech-muted);
+font-size: 13px;
+}
+.doc-search-input {
+width: 100%;
+padding: 11px 12px 11px 36px;
+border: 1px solid var(--tech-border);
+border-radius: 13px;
+font-size: 13px;
+color: var(--tech-text);
+background: #fff;
+}
+.doc-search-input:focus { outline: 2px solid rgba(0,113,227,0.16); border-color: var(--tech-primary); }
+.doc-pagination {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+flex-wrap: wrap;
+margin: 18px 2px 8px;
+font-size: 12px;
+color: var(--tech-muted);
+}
+.doc-page-links { display: flex; align-items: center; gap: 5px; }
+.doc-page-link {
+min-width: 32px;
+height: 32px;
+padding: 0 8px;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+border: 1px solid var(--tech-border);
+border-radius: 9px;
+text-decoration: none;
+font-weight: 700;
+color: var(--tech-text-2);
+background: #fff;
+}
+.doc-page-link.active { background: var(--tech-primary); border-color: var(--tech-primary); color: #fff; }
+.doc-page-link.disabled { opacity: .45; pointer-events: none; }
+.doc-page-gap { padding: 0 2px; }
+
+/* Document assignment card */
+.doc-card {
+background: #ffffff;
+border-radius: 20px;
+padding: 18px;
+margin-bottom: 12px;
+border: 1px solid rgba(0,0,0,0.05);
+box-shadow: 0 2px 14px rgba(0,0,0,0.05);
+transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.doc-card:active { transform: scale(0.99); }
+
+.doc-card-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 8px;
+}
+.doc-type-chip {
+font-size: 11px;
+font-weight: 700;
+padding: 3px 10px;
+border-radius: 20px;
+letter-spacing: 0.2px;
+}
+.doc-no-mono {
+font-size: 11.5px;
+font-family: 'Courier New', monospace;
+color: var(--tech-muted);
+}
+.doc-client-name {
+font-size: 17px;
+font-weight: 800;
+color: var(--tech-text);
+letter-spacing: -0.3px;
+margin-bottom: 4px;
+}
+.doc-client-addr {
+font-size: 12.5px;
+color: var(--tech-muted);
+margin-bottom: 12px;
+display: flex;
+align-items: flex-start;
+gap: 5px;
+}
+.doc-client-addr i { color: #ef4444; font-size: 11px; margin-top: 2px; flex-shrink: 0; }
+
+.doc-card-footer {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding-top: 12px;
+border-top: 1px solid #f5f5f7;
+gap: 8px;
+}
+.doc-actions {
+display: flex;
+gap: 8px;
+flex-shrink: 0;
+}
+
+/* Status chips */
+.doc-status {
+font-size: 11.5px;
+font-weight: 700;
+padding: 4px 10px;
+border-radius: 20px;
+display: inline-flex;
+align-items: center;
+gap: 4px;
+}
+.doc-status-online { background: #ecfdf5; color: #065f46; }
+.doc-status-ongoing { background: #eff6ff; color: #1d4ed8; }
+.doc-status-waiting { background: #fffbeb; color: #92400e; }
+.doc-status-revision { background: #fef2f2; color: #991b1b; }
+.doc-status-completed { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+.doc-status-default { background: #f2f2f7; color: var(--tech-muted); }
+
+/* Empty state */
+.doc-empty {
+text-align: center;
+padding: 50px 20px;
+color: var(--tech-muted);
+background: #ffffff;
+border-radius: 20px;
+border: 1px solid var(--tech-border);
+}
+.doc-empty i { font-size: 44px; display: block; margin-bottom: 12px; opacity: 0.35; }
+.doc-empty p { font-size: 15.5px; font-weight: 700; color: var(--tech-text-2); margin-bottom: 4px; }
+.doc-empty span { font-size: 13px; }
+
+/* ============================================
+BOTTOM SHEET UPLOAD MODAL
+============================================ */
+.sheet-backdrop {
+display: none;
+position: fixed;
+inset: 0;
+background: rgba(0, 0, 0, 0.45);
+backdrop-filter: blur(3px);
+-webkit-backdrop-filter: blur(3px);
+z-index: 2000;
+opacity: 0;
+transition: opacity 0.3s ease;
+}
+.sheet-backdrop.open { display: block; opacity: 1; }
+
+.upload-sheet {
+position: fixed;
+bottom: -110%;
+left: 0;
+right: 0;
+background: #ffffff;
+border-radius: 28px 28px 0 0;
+z-index: 2001;
+padding: 0 20px calc(var(--tech-nav-h) + var(--safe-bottom) + 16px);
+max-height: 88dvh;
+overflow-y: auto;
+transition: bottom 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+box-shadow: 0 -8px 40px rgba(0,0,0,0.15);
+}
+.upload-sheet.open { bottom: 0; }
+
+.sheet-handle {
+width: 40px;
+height: 4px;
+background: #d1d5db;
+border-radius: 4px;
+margin: 14px auto 16px;
+}
+
+.sheet-type-toggle {
+display: flex;
+background: #f3f4f6;
+border-radius: 12px;
+padding: 3px;
+gap: 3px;
+margin-bottom: 14px;
+}
+.sheet-type-btn {
+flex: 1;
+border: none;
+background: transparent;
+padding: 7px 0;
+font-size: 12.5px;
+font-weight: 700;
+color: #6b7280;
+border-radius: 9px;
+cursor: pointer;
+transition: all 0.15s ease;
+}
+.sheet-type-btn.active {
+background: #ffffff;
+color: var(--tech-primary);
+box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.sheet-title {
+font-size: 18px;
+font-weight: 800;
+color: var(--tech-text);
+letter-spacing: -0.3px;
+margin-bottom: 2px;
+}
+.sheet-doc-no {
+font-size: 12.5px;
+color: var(--tech-muted);
+font-family: 'Courier New', monospace;
+margin-bottom: 14px;
+}
+.sheet-hint {
+font-size: 12px;
+color: #4b5563;
+background: #f3f4f6;
+padding: 8px 12px;
+border-radius: 10px;
+margin-bottom: 14px;
+}
+
+/* Drop zone */
+.sheet-drop-zone {
+border: 2px dashed #d1d5db;
+border-radius: 18px;
+padding: 24px 16px;
+text-align: center;
+cursor: pointer;
+background: #fafafa;
+transition: border-color 0.2s ease, background 0.2s ease;
+margin-bottom: 14px;
+}
+.sheet-drop-zone:hover,
+.sheet-drop-zone.drag-over {
+border-color: var(--tech-primary);
+background: #eff6ff;
+}
+.sheet-drop-zone i { font-size: 28px; color: var(--tech-muted); display: block; margin-bottom: 6px; }
+.sheet-drop-zone p { font-size: 13.5px; color: var(--tech-muted); font-weight: 500; margin-bottom: 2px; }
+.sheet-drop-zone span { font-size: 11.5px; color: #b0b0bb; }
+.sheet-drop-zone input[type="file"] { display: none; }
+
+/* Photo preview grid in sheet */
+.sheet-preview-grid {
+display: grid;
+grid-template-columns: repeat(4, 1fr);
+gap: 8px;
+margin-bottom: 14px;
+}
+.sheet-thumb-wrap {
+position: relative;
+aspect-ratio: 1;
+}
+.sheet-thumb-wrap img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+border-radius: 10px;
+border: 1px solid var(--tech-border);
+}
+.sheet-thumb-remove {
+position: absolute;
+top: -5px;
+right: -5px;
+width: 20px;
+height: 20px;
+background: #ef4444;
+color: #ffffff;
+border-radius: 50%;
+border: none;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 10px;
+box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+.sheet-thumb-size {
+position: absolute;
+bottom: 3px;
+left: 3px;
+background: rgba(0,0,0,0.55);
+color: #fff;
+font-size: 9px;
+padding: 1px 4px;
+border-radius: 4px;
+font-weight: 600;
+}
+
+/* Upload progress bar */
+.sheet-progress-wrap {
+display: none;
+margin-bottom: 14px;
+}
+.sheet-progress-track {
+height: 6px;
+background: #f2f2f7;
+border-radius: 10px;
+overflow: hidden;
+}
+.sheet-progress-fill {
+height: 100%;
+width: 0%;
+background: linear-gradient(90deg, var(--tech-primary), #00c6ff);
+border-radius: 10px;
+transition: width 0.2s ease;
+}
+.sheet-progress-label {
+font-size: 12px;
+color: var(--tech-muted);
+text-align: center;
+margin-top: 6px;
+}
+{% endblock %}
+
+{% block tech_content %}
+<!-- HEADER -->
+<div class="doc-list-header">
+    <h1 class="doc-list-title">My Documents</h1>
+</div>
+
+<!-- SEARCH -->
+<form class="doc-search-form" method="GET" action="{{ url_for('technician.documents') }}">
+    <input type="hidden" name="filter" value="{{ status_filter }}">
+    <div class="doc-search-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="doc-search-input" type="search" name="q" value="{{ search }}"
+            placeholder="Search document number, client, or address" aria-label="Search documents">
+    </div>
+</form>
+
+<!-- SEGMENTED FILTER BAR -->
+
+<div class="doc-filter-bar">
+    <a class="doc-filter-pill {{ 'active' if status_filter == 'all' else '' }}"
+        href="{{ url_for('technician.documents', q=search, filter='all') }}">
+        All <span class="doc-filter-count">{{ total_count }}</span>
+    </a>
+    <a class="doc-filter-pill {{ 'active' if status_filter == 'active' else '' }}"
+        href="{{ url_for('technician.documents', q=search, filter='active') }}">
+        Active <span class="doc-filter-count">{{ active_count }}</span>
+    </a>
+    <a class="doc-filter-pill {{ 'active' if status_filter == 'completed' else '' }}"
+        href="{{ url_for('technician.documents', q=search, filter='completed') }}">
+        Completed <span class="doc-filter-count">{{ completed_count }}</span>
+    </a>
+</div>
+
+<!-- DOCUMENT CARDS -->
+<div id="docListContainer">
+    {% if assigned_docs %}
+    {% for item in assigned_docs %}
+    {% set is_finished = item.status in ['Completed', 'Void'] %}
+    <div class="doc-card" data-status-category="{{ 'completed' if is_finished else 'active' }}"
+        id="docCard-{{ item.doc_type }}-{{ item.doc_id }}">
+
+        <div class="doc-card-top">
+            <span class="doc-type-chip"
+                style="background: {{ item.color }}1a; color: {{ item.color }}; border: 1px solid {{ item.color }}33;">
+                {{ item.label }}
+            </span>
+            <span class="doc-no-mono">{{ item.doc_no }}</span>
+        </div>
+
+        <h3 class="doc-client-name">{{ item.client_name }}</h3>
+
+        {% if item.client_address %}
+        <div class="doc-client-addr">
+            <i class="fa-solid fa-location-dot"></i>
+            {{ item.client_address[:70] }}{% if item.client_address|length > 70 %}…{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="doc-card-footer">
+            <!-- Status badge -->
+            <span class="doc-status
+            {% if item.status == 'Completed' %}doc-status-completed
+            {% elif item.status == 'Pending Approval' %}doc-status-waiting
+            {% elif item.status == 'Online' %}doc-status-online
+            {% else %}doc-status-default{% endif %}" id="docStatus-{{ item.doc_type }}-{{ item.doc_id }}">
+                {% if item.status == 'Completed' %}<i class="fa-solid fa-check-circle"></i> Completed
+                {% elif item.status == 'Pending Approval' %}<i class="fa-solid fa-clock"></i> Pending Approval
+                {% else %}{{ item.status }}{% endif %}
+            </span>
+            {% if item.is_continued %}
+            <span class="doc-status doc-status-waiting" title="Continued by another SVC">Not Completed</span>
+            {% endif %}
+
+            <!-- Action buttons -->
+            <div class="doc-actions">
+                {% if is_finished %}
+                <a href="{{ url_for('technician.task_detail', doc_type=item.doc_type, doc_id=item.doc_id) }}"
+                    class="tech-btn tech-btn-ghost tech-btn-sm" style="border-color: #bbf7d0; color: #15803d;">
+                    <i class="fa-regular fa-folder-open"></i> Details & Evidence
+                </a>
+                {% else %}
+                <a href="{{ url_for('technician.task_detail', doc_type=item.doc_type, doc_id=item.doc_id) }}"
+                    class="tech-btn tech-btn-primary tech-btn-sm">
+                    <i class="fa-regular fa-file-lines"></i> Task Details
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="doc-empty">
+        <i class="fa-solid fa-folder-open"></i>
+        {% if search or status_filter != 'all' %}
+        <p>No matching documents</p>
+        <span>Change the search words or the filter to see other documents.</span>
+        {% else %}
+        <p>No documents assigned yet</p>
+        <span>Documents assigned to you will appear on this page.</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if total_filtered > 0 %}
+<div class="doc-pagination">
+    <span>Showing {{ ((page - 1) * 10) + 1 }}–{{ [page * 10, total_filtered]|min }} of {{ total_filtered }} documents</span>
+    {% if total_pages > 1 %}
+    <nav class="doc-page-links" aria-label="Document pages">
+        <a class="doc-page-link {{ 'disabled' if page == 1 else '' }}"
+            href="{{ url_for('technician.documents', q=search, filter=status_filter, page=page - 1) }}" aria-label="Previous">
+            <i class="fa-solid fa-chevron-left"></i>
+        </a>
+        {% for number in page_numbers %}
+            {% if number %}
+            <a class="doc-page-link {{ 'active' if number == page else '' }}"
+                href="{{ url_for('technician.documents', q=search, filter=status_filter, page=number) }}">{{ number }}</a>
+            {% else %}
+            <span class="doc-page-gap">…</span>
+            {% endif %}
+        {% endfor %}
+        <a class="doc-page-link {{ 'disabled' if page == total_pages else '' }}"
+            href="{{ url_for('technician.documents', q=search, filter=status_filter, page=page + 1) }}" aria-label="Next">
+            <i class="fa-solid fa-chevron-right"></i>
+        </a>
+    </nav>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

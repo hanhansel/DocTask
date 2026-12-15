@@ -1,0 +1,525 @@
+{% extends "base.html" %}
+{% block page_title %}{{ doc.display_no }} — PRJ{% endblock %}
+
+{% block content %}
+<style>
+    .btn-apple-pill {
+        border-radius: 20px !important;
+        padding: 6px 18px !important;
+        font-weight: 600 !important;
+        transition: all 0.2s ease !important;
+    }
+
+    .btn-apple-pill:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
+    }
+
+    .table-info-aligned td {
+        vertical-align: top;
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+
+    .table-info-aligned .info-label {
+        width: 1%;
+        white-space: nowrap;
+        color: #64748b;
+        font-weight: 600;
+        padding-right: 0;
+    }
+
+    .table-info-aligned .info-colon {
+        width: 16px;
+        text-align: center;
+        color: #94a3b8;
+        font-weight: 700;
+        padding-left: 2px;
+        padding-right: 2px;
+    }
+
+    .table-info-aligned .info-value {
+        padding-left: 6px;
+    }
+
+    .clean-card {
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+        padding: 22px;
+        margin-bottom: 20px;
+    }
+
+    .btn-row-delete {
+        background: transparent;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 6px;
+        transition: all 0.15s ease;
+    }
+
+    .btn-row-delete:hover {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .item-table-input {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 13.5px;
+        width: 100%;
+        transition: border-color 0.2s ease;
+    }
+
+    .item-table-input:focus {
+        border-color: #0071e3;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.1);
+    }
+
+    /* PHOTO LIGHTBOX (Shared with SVC/XPRJ) */
+    .photo-thumb-card {
+        width: 120px;
+        height: 120px;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        border: 2px solid #e2e8f0;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+
+    .photo-thumb-card:hover {
+        transform: scale(1.05);
+        border-color: #0071e3;
+        box-shadow: 0 4px 15px rgba(0, 113, 227, 0.2);
+    }
+
+    .photo-thumb-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+</style>
+
+<div class="page-container-clean container-fluid" style="max-width: 1320px;">
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('documents.prj_list', storage='1' if is_completed else None) }}"
+                class="btn btn-sm btn-mac-secondary btn-apple-pill">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back
+            </a>
+            <div>
+                <h1 class="page-title-clean font-monospace mb-0" style="font-size: 22px; line-height: 1.2;">{{
+                    doc.display_no }}</h1>
+                <small class="text-muted">Created on: {{ (doc.created_at | format_datetime) if doc.created_at
+                    else '-' }}</small>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="button"
+                onclick="printDocument('{{ url_for('documents.print_doc', doc_type='prj', doc_id=doc.id) }}')"
+                class="btn btn-mac-secondary btn-apple-pill">
+                <i class="fa-solid fa-print me-1"></i> Print PRJ
+            </button>
+        </div>
+    </div>
+
+    <!-- ADMIN STATUS DROPDOWN SECTION (INLINE) -->
+    {% if can('documents') and not is_completed and request.args.get('storage') != '1' %}
+    <div class="clean-card mb-4 border-0 p-3" style="background: #f8fafc;">
+        {% set review_url = url_for('documents.review_doc', doc_type='prj', doc_id=doc.id) %}
+        <div class="d-flex align-items-end justify-content-between gap-2 flex-wrap">
+        {# No save button: picking another status opens the confirmation popup (status_confirm_modal). #}
+        <form method="POST" action="{{ review_url }}" data-status-form
+            class="d-flex align-items-start gap-3 m-0 flex-wrap">
+
+            <div class="d-flex flex-column gap-2">
+                <label class="small text-dark fw-bold mb-0" for="statusSelect" style="font-size: 13.5px;">
+                    <i class="fa-solid fa-arrows-rotate text-success me-1"></i> Change Status:
+                </label>
+                <div class="d-flex gap-2">
+                    <select name="status" id="statusSelect" class="form-select form-select-sm d-inline-block"
+                        style="border-radius: 20px; font-size: 13px; font-weight: 600; width: 190px; padding: 6px 16px; border-color: #cbd5e1;">
+                        {# Hold pauses Online work only; a held document is resumed (Online), finished or voided, never sent to Pending Approval. #}
+                        {% if doc.status == 'Hold' %}
+                        <option value="Hold" selected>Hold</option>
+                        <option value="Online" data-url="{{ review_url }}" data-impacts="{{ status_impacts['Online'] | tojson | forceescape }}">Online</option>
+                        <option value="Completed" data-url="{{ review_url }}" data-impacts="{{ status_impacts['Completed'] | tojson | forceescape }}">Completed</option>
+                        {% else %}
+                        <option value="Online" {% if doc.status=='Online' %}selected{% endif %} data-url="{{ review_url }}" data-impacts="{{ status_impacts['Online'] | tojson | forceescape }}">Online</option>
+                        <option value="Pending Approval" {% if doc.status=='Pending Approval' %}selected{% endif %} data-url="{{ review_url }}" data-impacts="{{ status_impacts['Pending Approval'] | tojson | forceescape }}">Pending
+                            Approval</option>
+                        {% if doc.status == 'Online' %}
+                        <option value="Hold" data-url="{{ review_url }}" data-impacts="{{ status_impacts['Hold'] | tojson | forceescape }}">Hold</option>
+                        {% endif %}
+                        <option value="Completed" data-url="{{ review_url }}" data-impacts="{{ status_impacts['Completed'] | tojson | forceescape }}">Completed</option>
+                        {% endif %}
+                        <option value="Void" data-url="{{ review_url }}" data-impacts="{{ status_impacts['Void'] | tojson | forceescape }}">Void</option>
+                    </select>
+                </div>
+            </div>
+            
+        </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- THE DOCUMENT: its ✏️ rows (left, each saved at once, only for this PRJ) and its printout (right) -->
+    <div class="clean-card mb-4">
+        <h4 class="fw-bold mb-3 border-bottom pb-2" style="font-size: 16px; color: #1d1d1f;">
+            <i class="fa-solid fa-file-lines text-primary me-2"></i> Document Data
+        </h4>
+        {% set panel_id = 'documentPanel' %}
+        {% include 'partials/document_panel.html' %}
+    </div>
+
+    <!-- OPERATIONAL INFORMATION: what the rows do not show -->
+    <div class="clean-card mb-4">
+        <h5 class="fw-bold mb-3 border-bottom pb-2" style="font-size: 15px;">
+            <i class="fa-solid fa-sliders text-primary me-2"></i> Operational Information
+        </h5>
+        <table class="table table-sm table-borderless table-info-aligned mb-0" style="font-size: 13.5px;">
+            <tbody>
+                <tr>
+                    <td class="info-label">Assigned Technicians</td>
+                    <td class="info-colon">:</td>
+                    <td class="info-value">
+                        <div class="fw-bold text-dark d-flex align-items-center flex-wrap gap-2">
+                            <span><i class="fa-solid fa-user-gear text-success me-1"></i> {{
+                                doc.assigned_technicians }}</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="info-label">Calendar Schedule</td>
+                    <td class="info-colon">:</td>
+                    <td class="info-value text-secondary">
+                        {% if doc.scheduled_end_date %}
+                            {{ (doc.scheduled_end_date | format_date(false)) }} <span style="font-size: 0.85em;">({{ doc.unique_scheduled_days }} days)</span>
+                        {% else %}
+                            Not scheduled yet
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+        <!-- HO (HANDOVER DOCUMENT) SECTION -->
+        <div class="clean-card mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h4 class="fw-bold mb-0 d-flex align-items-center" style="font-size: 16px; color: #1d1d1f;">
+                        <i class="fa-solid fa-file-contract text-primary me-2"></i> Handover Document (HO)
+                    </h4>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <a href="{{ url_for('documents.print_ho', ho_id=doc.ho.id) }}"
+                        class="btn-action text-secondary" title="Print HO" aria-label="Print HO"
+                        onclick="event.preventDefault(); printDocument(this.href);">
+                        <i class="fa-solid fa-print"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <table class="table table-sm table-borderless table-info-aligned mb-0" style="font-size: 13.5px;">
+                        <tbody>
+                            <tr>
+                                <td class="info-label">Document Number</td>
+                                <td class="info-colon">:</td>
+                                <td class="info-value fw-semibold font-monospace">{{ doc.ho.display_no }}</td>
+                            </tr>
+                            <tr>
+                                <td class="info-label">Completion Date</td>
+                                <td class="info-colon">:</td>
+                                <td class="info-value">
+                                    {% if doc.ho.completion_date %}
+                                    <span class="fw-semibold text-success font-monospace">{{ (doc.ho.completion_date | format_date(false)) }}</span>
+                                    {% else %}
+                                    <span class="text-muted small">Awaiting PRJ approval</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-sm table-borderless table-info-aligned mb-0" style="font-size: 13.5px;">
+                        <tbody>
+                            {% if doc.ho.approver %}
+                            <tr>
+                                <td class="info-label">Approved By</td>
+                                <td class="info-colon">:</td>
+                                <td class="info-value fw-semibold">{{ doc.ho.approver.name }}</td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <td class="info-label">HO Notes</td>
+                                <td class="info-colon">:</td>
+                                <td class="info-value text-secondary">{{ doc.ho.notes or '-' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SIGNED HO PHOTO GALLERY -->
+            <div class="mt-3 pt-3 border-top">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold mb-0 text-dark" style="font-size: 14px;">
+                        <i class="fa-solid fa-file-signature text-primary me-1"></i> HO Document Photos
+                    </h5>
+                </div>
+
+                {% if doc.ho.photos %}
+                <div class="d-flex flex-wrap gap-3 mt-2">
+                    {% for photo in doc.ho.photos %}
+                    <div class="position-relative">
+                        <div class="photo-thumb-card"
+                            onclick="openPhotoLightbox('{{ url_for('technician.protected_media', stored_path=photo.stored_path) }}', '{{ doc.ho.uploader.name if doc.ho.uploader else 'Technician/Admin' }}', '{{ (photo.uploaded_at | format_datetime) if photo.uploaded_at else '-' }}', '{{ (photo.taken_at | format_datetime) if photo.taken_at else '-' }}')">
+                            <img src="{{ url_for('technician.protected_media', stored_path=photo.stored_path) }}" alt="Signed HO photo">
+                        </div>
+                        {% if photo.taken_at %}<div style="width: 120px; font-size: 11px; color: #64748b; margin-top: 4px;">Taken {{ photo.taken_at | format_datetime }}</div>{% endif %}
+                        {% if can('documents') and not doc.ho.is_locked and not is_completed %}
+                        <form method="POST" action="{{ url_for('documents.delete_ho_photo', photo_id=photo.id) }}"
+                            class="position-absolute" style="top: 4px; right: 4px;"
+                            data-confirm="This signed HO photo will be deleted." data-confirm-title="Delete the HO photo?"
+                            data-confirm-text="Yes, Delete" data-confirm-danger>
+                            <button type="submit" class="btn btn-sm btn-danger p-0 rounded-circle d-flex align-items-center justify-content-center shadow"
+                                style="width: 24px; height: 24px; font-size: 11px;" title="Delete this photo">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning d-flex align-items-center gap-3 mt-2 mb-0 py-3 px-3" style="border-radius: 12px; background: #fffbeb; border-color: #fde68a;">
+                    <i class="fa-solid fa-triangle-exclamation text-warning fs-4"></i>
+                    <strong class="text-dark">The photo of the signed HO sheet has not been uploaded yet.</strong>
+                </div>
+                {% endif %}
+                {% if can('documents') and not doc.ho.is_locked and not is_completed %}
+                <button type="button" class="btn btn-sm btn-mac-primary btn-apple-pill mt-3" data-bs-toggle="modal" data-bs-target="#adminHoPhotoModal">
+                    <i class="fa-solid fa-upload me-1"></i> Upload Signed HO Photo
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+    <!-- TECHNICIAN WORK REPORTS & PHOTO EVIDENCE -->
+    <div class="clean-card mb-4">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3 flex-wrap">
+            <h4 class="fw-bold mb-0 d-flex align-items-center" style="font-size: 16px;">
+                <i class="fa-solid fa-camera text-primary me-2"></i> Work Reports & Field Photo Evidence
+            </h4>
+            {% if can('documents') and not is_completed and request.args.get('storage') != '1' %}
+            {# Same as the Approve icon on the list: works in any condition, Hold included, and the popup
+               lists what is still missing (daily/final report, signed HO photo). #}
+            <div>
+                <button type="button"
+                    class="btn btn-sm btn-mac-success btn-apple-pill px-3"
+                    onclick="openStatusConfirm(this)"
+                    data-url="{{ url_for('documents.review_doc', doc_type='prj', doc_id=doc.id) }}"
+                    data-impacts="{{ status_impacts['Completed'] | tojson | forceescape }}"
+                    title="Complete the PRJ">
+                    <i class="fa-solid fa-check-double me-1"></i> Approve Document
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        {% for r in reports %}
+        <div
+            class="p-3 mb-3 rounded-3 border {{ 'border-success bg-success-lt' if r.status == 'Approved' else 'bg-light' }}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="avatar avatar-sm rounded-circle bg-white text-dark fw-bold border">
+                        {{ r.uploader.name[0] | upper if r.uploader else 'T' }}
+                    </div>
+                    <div>
+                        <strong class="text-dark">{{ r.uploader.name if r.uploader else 'Technician' }}</strong>
+                        <span class="text-muted small">uploaded on {{ (r.uploaded_at | format_datetime) if
+                            r.uploaded_at else '-' }}</span>
+                    </div>
+                </div>
+                <div>
+                    {% if r.report_type == 'daily' or r.status == 'Daily' %}
+                    <span class="badge bg-primary-lt text-primary">Daily Progress</span>
+                    {% elif r.status == 'Approved' %}
+                    <span class="badge bg-success text-white">Approved</span>
+                    {% else %}
+                    <span class="badge bg-warning text-white">Pending Review</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if r.report_title %}
+            <h4 class="mb-1 mt-2 text-dark fw-bold">{{ r.report_title }}</h4>
+            {% endif %}
+
+            {% if r.report_text %}
+            <p class="mb-3 mt-2 text-dark" style="white-space: pre-line;">{{ r.report_text }}</p>
+            {% endif %}
+
+            <!-- PHOTOS GALLERY (INTERACTIVE LIGHTBOX) -->
+            {% if r.photo_list %}
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                {% for photo in r.photos %}
+                <div>
+                    <div class="photo-thumb-card"
+                        onclick="openPhotoLightbox('{{ url_for('technician.protected_media', stored_path=photo.stored_path) }}', '{{ r.uploader.name if r.uploader else 'Technician' }}', '{{ (r.uploaded_at | format_datetime) if r.uploaded_at else '-' }}', '{{ (photo.taken_at | format_datetime) if photo.taken_at else '-' }}')">
+                        <img src="{{ url_for('technician.protected_media', stored_path=photo.stored_path) }}" alt="Work evidence">
+                    </div>
+                    {% if photo.taken_at %}<div style="width: 120px; font-size: 11px; color: #64748b; margin-top: 4px;">Taken {{ photo.taken_at | format_datetime }}</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <i class="fa-solid fa-cloud-arrow-up fa-2x mb-2 text-secondary d-block"></i>
+            No reports or work photos have been uploaded by technicians yet.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    // The ✏️ rows save one value at a time for this PRJ only, then the printout reloads.
+    DocumentPanel.forSavedDocument(document.getElementById('documentPanel'), {
+        rows: {{ panel_rows | tojson }},
+        printUrl: "{{ url_for('documents.print_doc', doc_type='prj', doc_id=doc.id) }}",
+        saveUrl: "{{ url_for('documents.save_document_field', doc_type='prj', doc_id=doc.id) }}",
+    });
+
+    function openPhotoLightbox(photoUrl, uploaderName, timestamp, takenAt) {
+        document.getElementById('lightboxImg').src = photoUrl;
+        document.getElementById('lightboxUploader').innerText = 'Photo by: ' + uploaderName;
+        document.getElementById('lightboxTimestamp').innerText = 'Uploaded on: ' + timestamp
+            + (takenAt && takenAt !== '-' ? ' · Taken: ' + takenAt : '');
+        document.getElementById('lightboxDownloadBtn').href = photoUrl;
+
+        const modalEl = document.getElementById('photoLightboxModal');
+        const modal = new bootstrap.Modal(modalEl);
+        modal.show();
+    }
+
+</script>
+
+<!-- PHOTO LIGHTBOX MODAL -->
+<div class="modal fade" id="photoLightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-0 bg-dark text-white py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-image text-primary"></i>
+                    <div>
+                        <div class="fw-bold" id="lightboxUploader">Photo Evidence</div>
+                        <small class="text-muted" id="lightboxTimestamp">-</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 bg-black text-center"
+                style="min-height: 350px; display: flex; align-items: center; justify-content: center;">
+                <img id="lightboxImg" src="" alt="Full Preview"
+                    style="max-width: 100%; max-height: 75vh; object-fit: contain;">
+            </div>
+            <div class="modal-footer border-0 bg-dark text-white py-2 justify-content-between">
+                <a id="lightboxDownloadBtn" href="" target="_blank" download
+                    class="btn btn-sm btn-mac-secondary btn-apple-pill text-white">
+                    <i class="fa-solid fa-download me-1"></i> Open / Download Full Resolution
+                </a>
+                <button type="button" class="btn btn-sm btn-mac-secondary btn-apple-pill"
+                    data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if not is_completed %}
+{% include 'partials/status_confirm_modal.html' %}
+{% endif %}
+
+<!-- ADMIN UPLOAD HO PHOTO MODAL -->
+{% if not doc.ho.is_locked and not is_completed %}
+<div class="modal fade" id="adminHoPhotoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <form method="POST" action="{{ url_for('documents.upload_ho_photo', ho_id=doc.ho.id) }}" enctype="multipart/form-data" id="adminHoPhotoForm">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fa-solid fa-file-arrow-up text-primary me-2"></i> Upload Signed HO Photo
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <p class="small text-muted mb-3">
+                        Upload a photo of the HO sheet (<span class="font-monospace fw-bold">{{ doc.ho.display_no }}</span>) signed by the client on site.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-dark">Choose Signed HO Photos (JPG, PNG) <span class="text-danger">*</span></label>
+                        <input type="file" name="ho_photos" class="form-control" accept="image/*" multiple required style="border-radius: 8px;">
+                        <small class="text-muted d-block mt-1">You can choose more than one photo if the HO has several pages.</small>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-mac-secondary btn-apple-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-mac-primary btn-apple-pill fw-bold">
+                        <i class="fa-solid fa-upload me-1"></i> Upload Photos Now
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='assets/js/photo-upload.js') }}"></script>
+<script>
+    // Shrink the chosen photos in the browser, then send the form as usual. The server
+    // shrinks them to the same size anyway, so only the upload gets faster. PDFs and
+    // photos this browser cannot read are sent as they are.
+    document.getElementById('adminHoPhotoForm').addEventListener('submit', async function (event) {
+        var form = this;
+        if (form.dataset.ready || typeof DataTransfer === 'undefined') return;
+        event.preventDefault();
+        var input = form.querySelector('input[name="ho_photos"]');
+        var button = form.querySelector('[type="submit"]');
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing photos...';
+
+        var files = new DataTransfer();
+        for (const file of Array.from(input.files)) {
+            if (!(file.type || '').startsWith('image/')) {
+                files.items.add(file);
+                continue;
+            }
+            try {
+                const blob = await compressImage(file);
+                files.items.add(new File([blob], jpegName(file.name), { type: 'image/jpeg' }));
+            } catch (e) {
+                files.items.add(file);
+            }
+        }
+        input.files = files.files;
+        form.dataset.ready = '1';
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Uploading...';
+        form.submit();
+    });
+</script>
+{% endif %}
+
+{% endblock %}

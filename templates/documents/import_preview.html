@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block page_title %}Document Import Preview{% endblock %}
+
+{% block content %}
+{% from 'partials/import_client_picker.html' import client_cell, check_cell, row_flags, picker_assets %}
+<div class="page-container-clean container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="page-title-clean">Document Import Preview</h1>
+            <p class="text-muted mt-1 mb-0">Check the document data again before confirming.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('documents.list_docs') }}" class="btn btn-light" style="border-radius: 10px;">Cancel</a>
+        </div>
+    </div>
+
+    <!-- Summary Cards: also the All / Ready / Warning / Error filter -->
+    {% include 'partials/import_summary_filter.html' %}
+
+    <div class="clean-card">
+        <form action="{{ url_for('documents.import_confirm') }}" method="POST" id="confirmForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <button type="button" class="btn btn-sm btn-light" id="selectAllBtn" style="border-radius: 8px;">Select All</button>
+                    <button type="button" class="btn btn-sm btn-light ms-1" id="deselectAllBtn" style="border-radius: 8px;">Clear Selection</button>
+                    <span class="ms-3 text-muted small fw-bold" id="selectedCountText">0 documents selected</span>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-mac-primary" id="submitBtn" disabled style="border-radius: 10px;">
+                        <i class="fa-solid fa-upload me-2"></i> Import Selected
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table-clean" style="font-size: 13px;">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px; text-align: center;">✓</th>
+                            <th style="width: 70px;">Type</th>
+                            <th style="width: 140px;">Number</th>
+                            <th style="width: 110px;">Date</th>
+                            <th>Client</th>
+                            <th>Address</th>
+                            <th style="width: 130px;">Reference Number</th>
+                            <th>Complaints</th>
+                            <th style="width: 110px;">Status</th>
+                            <th style="width: 60px; text-align: center;">Check</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        {% set has_error = row.validation_errors|length > 0 %}
+                        {% set blocked = has_error or row.client_error %}
+                        <tr class="{{ 'opacity-50 bg-light' if blocked else '' }}" data-import-row {{ row_flags(row) }}>
+                            <td class="text-center">
+                                <input type="checkbox" name="selected_rows" value="{{ row.row_index }}"
+                                    class="form-check-input row-checkbox"
+                                    {% if blocked %}disabled{% else %}checked{% endif %}>
+                            </td>
+                            <td>
+                                {% if row.doc_type == 'svc' %}
+                                <span class="badge bg-primary-lt">SVC</span>
+                                {% elif row.doc_type == 'xprj' %}
+                                <span class="badge bg-warning-lt">XPRJ</span>
+                                {% else %}
+                                <span class="badge bg-secondary-lt">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="font-monospace fw-bold">
+                                {{ row.doc_number_raw or '-' }}
+                                <div class="text-muted fw-normal" style="font-size: 11px;">
+                                    Row {{ row.row_index }}{% if row.row_end and row.row_end != row.row_index %}&ndash;{{ row.row_end }}{% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                {% if not has_error %}
+                                <input type="text" name="doc_date_{{ row.row_index }}" value="{{ row.doc_date }}" 
+                                       class="form-control form-control-sm form-control-flush" 
+                                       style="padding: 0; background: transparent; font-family: monospace;" readonly>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            {% if not has_error %}
+                            {{ client_cell(row) }}
+                            {% else %}
+                            <td><span class="text-danger">{{ row.client_name or '-' }}</span></td>
+                            {% endif %}
+                            {% for field in ('address', 'reference') %}
+                            <td>
+                                {% if not has_error %}
+                                <input type="text" name="{{ field }}_{{ row.row_index }}" value="{{ row[field] }}"
+                                       class="form-control form-control-sm form-control-flush text-muted"
+                                       style="padding: 0; background: transparent;" placeholder="-">
+                                {% else %}
+                                <span class="text-muted">{{ row[field] or '-' }}</span>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                            <td class="small text-muted">
+                                {% set complaints = (row.customer_complaint or '').split('\n')|select|list %}
+                                {% if complaints %}
+                                <ul class="mb-0 ps-3">{% for line in complaints %}<li>{{ line }}</li>{% endfor %}</ul>
+                                {% else %}-{% endif %}
+                                {% if row.continues_no %}
+                                <div class="mt-1 text-warning fw-semibold"><i class="fa-solid fa-link me-1"></i>
+                                    Follow-up of {{ row.continues_no }}{% if row.continuation_note %} – {{ row.continuation_note }}{% endif %}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if row.status == 'Completed' %}
+                                <span class="status-badge status-completed"><i class="fa-solid fa-circle-check me-1"></i> Completed</span>
+                                {% elif row.status == 'Void' %}
+                                <span class="status-badge bg-secondary-lt text-secondary fw-bold"><i class="fa-solid fa-ban me-1"></i> Void</span>
+                                {% elif row.status == 'Hold' %}
+                                <span class="status-badge status-onhold"><i class="fa-solid fa-pause me-1"></i> Hold</span>
+                                {% else %}
+                                <span class="status-badge status-online">Online</span>
+                                {% endif %}
+                            </td>
+                            {{ check_cell(row) }}
+                        </tr>
+                        {% endfor %}
+                        
+                        {% if not rows %}
+                        <tr>
+                            <td colspan="10" class="text-center py-4 text-muted">No valid data to import.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-control-flush {
+    border: none !important;
+    border-bottom: 1px dashed transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transition: all 0.2s;
+}
+.form-control-flush:hover, .form-control-flush:focus {
+    border-bottom-color: #cbd5e1 !important;
+    background: #fff !important;
+}
+.opacity-50 {
+    opacity: 0.6;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // All checkboxes: the client picker enables a row once an existing client is picked.
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    // Select All / Clear Selection act on the enabled rows the filter shows.
+    const visible = () => [...checkboxes].filter(cb => !cb.disabled && !cb.closest('tr').hidden);
+    const submitBtn = document.getElementById('submitBtn');
+    const selectedCountText = document.getElementById('selectedCountText');
+    const selectAllBtn = document.getElementById('selectAllBtn');
+    const deselectAllBtn = document.getElementById('deselectAllBtn');
+
+    function updateCount() {
+        const count = document.querySelectorAll('.row-checkbox:checked').length;
+        selectedCountText.textContent = count + ' documents selected';
+        submitBtn.disabled = count === 0;
+        submitBtn.innerHTML = '<i class="fa-solid fa-upload me-2"></i> Import ' + count + ' Documents';
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateCount);
+    });
+
+    selectAllBtn.addEventListener('click', () => {
+        visible().forEach(cb => cb.checked = true);
+        updateCount();
+    });
+
+    deselectAllBtn.addEventListener('click', () => {
+        visible().forEach(cb => cb.checked = false);
+        updateCount();
+    });
+
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+      return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+
+    updateCount();
+});
+</script>
+{{ picker_assets(clients) }}
+{% endblock %}

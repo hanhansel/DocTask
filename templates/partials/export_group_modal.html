@@ -1,0 +1,30 @@
+{# EXPORT POPUP: the finished documents, or every document of the list (any status), by number.
+   Needs export_group_urls = (finished link, every-document link) from
+   documents.routes._export_group_urls, and export_label (e.g. "SVC & XPRJ").
+   Shown on the finished pages; an active page can include it as it is. #}
+<div class="modal fade" id="exportGroupModal" tabindex="-1" aria-labelledby="exportGroupModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="exportGroupModalLabel">
+                    <i class="fa-solid fa-file-arrow-down text-success me-2"></i> Export Excel
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-4">
+                <div class="d-grid gap-3">
+                    <a href="{{ export_group_urls[0] }}" class="btn btn-mac-secondary fw-semibold py-3 export-group-link"
+                        style="border-radius: 10px;">Completed Documents</a>
+                    <a href="{{ export_group_urls[1] }}" class="btn btn-mac-secondary fw-semibold py-3 export-group-link"
+                        style="border-radius: 10px;">All {{ export_label }} Documents</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // The download starts in the background, so close the popup ourselves.
+    document.querySelectorAll('.export-group-link').forEach(link => link.addEventListener('click', () => {
+        bootstrap.Modal.getInstance(document.getElementById('exportGroupModal'))?.hide();
+    }));
+</script>

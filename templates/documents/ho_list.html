@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block page_title %}{{ 'Completed HO Data' if is_storage else 'HO Data' }}{% endblock %}
+{% block content %}
+<style>
+    .btn-apple-pill { border-radius:20px!important; padding:8px 20px!important; font-weight:600!important; transition:all .2s ease!important; }
+    .btn-apple-pill:hover { transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,113,227,.25); }
+    .list-search { border-radius:20px!important; padding:8px 34px 8px 38px!important; width:260px; border:1px solid #e2e8f0!important; background:#fafafa!important; font-size:13.5px!important; }
+    .page-pill { min-width:34px; height:34px; padding:0 10px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; border:1px solid #e2e8f0; background:#fff; color:#475569; text-decoration:none; transition:.2s; }
+    .page-pill:hover { background:#f1f5f9; color:#0071e3; }
+    .page-pill.active { background:#0071e3; color:#fff; border-color:#0071e3; box-shadow:0 2px 8px rgba(0,113,227,.3); }
+    /* btn-action inherits from base.html identically to the other document lists */
+</style>
+<div class="page-container-clean container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <h1 class="page-title-clean">{{ 'Completed HO Data' if is_storage else 'HO Data' }}</h1>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <form method="get" action="{{ url_for('documents.ho_list') }}" class="position-relative m-0">
+                {% if is_storage %}<input type="hidden" name="storage" value="1">{% endif %}
+                {% if status in ('Hold', 'Void') %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+                <i class="fa-solid fa-search position-absolute text-muted" style="left:14px;top:50%;transform:translateY(-50%);font-size:13px"></i>
+                <input class="form-control list-search" name="q" value="{{ search }}" placeholder="Search HO number, PRJ, SO or client...">
+                {% if search %}<a href="{{ url_for('documents.ho_list', storage='1' if is_storage else None, status=status if status in ('Hold', 'Void') else None) }}" class="position-absolute text-muted" style="right:13px;top:50%;transform:translateY(-50%)"><i class="fa-solid fa-xmark"></i></a>{% endif %}
+            </form>
+            {% if not is_storage %}
+            <a href="{{ url_for('documents.ho_list', q=search, status=None if status == 'Hold' else 'Hold') }}"
+                class="btn btn-apple-pill {{ 'btn-warning' if status == 'Hold' else 'btn-mac-secondary' }}">
+                <i class="fa-solid fa-pause me-1"></i> Hold
+            </a>
+            {% else %}
+            <a href="{{ url_for('documents.ho_list', storage='1', q=search, status=None if status == 'Void' else 'Void') }}"
+                class="btn btn-apple-pill {{ 'btn-warning' if status == 'Void' else 'btn-mac-secondary' }}">
+                <i class="fa-solid fa-ban me-1"></i> Void
+            </a>
+            <a href="#" class="btn btn-mac-secondary btn-apple-pill" data-bs-toggle="modal" data-bs-target="#exportGroupModal">
+                <i class="fa-solid fa-file-arrow-down me-1 text-success"></i> Export Excel
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% if is_storage %}{% include 'partials/export_group_modal.html' %}{% endif %}
+    <div class="clean-card">
+        <div class="table-responsive">
+            <table class="table-clean">
+                <thead>
+                    <tr>
+                        <th style="width: 190px;">Document No.</th>
+                        <th style="width: 140px;">{{ 'Completed' if is_storage else 'Created' }}</th>
+                        <th>Linked PRJ</th>
+                        <th>Client / Master Project</th>
+                        <th style="width: 130px;">Status</th>
+                        <th style="width: 120px; text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>{% for b in hos %}<tr>
+                    <td>
+                        <a href="{{ url_for('documents.view_doc', doc_type='prj', doc_id=b.prj.id, storage='1' if is_storage else None) }}" class="fw-bold text-dark font-monospace text-decoration-none hover-primary">
+                            {{ b.display_no }}
+                        </a>
+                    </td>
+                    <td class="text-muted small font-monospace">
+                        {% if is_storage and (b.completion_date or b.approved_at) %}
+                        <span class="text-success fw-bold">{{ ((b.completion_date or b.approved_at) | format_date(false)) }}</span>
+                        {% else %}
+                        {{ (b.date | format_date(false)) if b.date else '-' }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong class="text-dark">{{ b.prj.display_no }}</strong><br><small class="text-muted font-monospace">{{ b.prj.so_number }}</small>
+                    </td>
+                    <td>
+                        <strong>{{ b.prj.client.company_name if b.prj.client else '-' }}</strong>
+                        {% if b.prj.master_project %}<br><span class="badge bg-green-lt mt-1"><i class="fa-regular fa-folder-open me-1"></i>{{ b.prj.master_project.name }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if b.status == 'Online' %}
+                        <span class="status-badge status-online">Online</span>
+                        {% elif b.status == 'Pending Approval' %}
+                        <span class="status-badge bg-warning-lt text-warning fw-bold"><i class="fa-solid fa-clock me-1"></i> Approval</span>
+                        {% elif b.status == 'Hold' %}
+                        <span class="status-badge status-onhold"><i class="fa-solid fa-pause me-1"></i> Hold</span>
+                        {% elif b.status == 'Approved' %}
+                        <span class="status-badge status-completed"><i class="fa-solid fa-circle-check me-1"></i> Approved</span>
+                        {% elif b.status == 'Void' %}
+                        <span class="status-badge bg-secondary-lt text-secondary fw-bold"><i class="fa-solid fa-ban me-1"></i> Void</span>
+                        {% else %}
+                        <span class="status-badge status-default">{{ b.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="d-flex justify-content-center gap-1">
+                            <a href="{{ url_for('documents.view_doc', doc_type='prj', doc_id=b.prj.id, storage='1' if is_storage else None) }}" class="btn-action text-primary" title="View Linked PRJ">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                            <a href="{{ url_for('documents.print_ho', ho_id=b.id) }}" class="btn-action text-secondary" title="Print / Save PDF"
+                               onclick="event.preventDefault(); printDocument(this.href);">
+                                <i class="fa-solid fa-print"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>{% else %}<tr><td colspan="6" class="text-center text-muted" style="padding:40px">No HO data found.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+    {% set status_arg = status if status in ('Hold', 'Void') else None %}
+    {% if total_pages > 1 %}<div class="d-flex justify-content-end gap-2"><a class="page-pill {{ 'disabled' if page <= 1 }}" href="{{ url_for('documents.ho_list', storage='1' if is_storage else None, status=status_arg, q=search, page=page-1) }}"><i class="fa-solid fa-chevron-left"></i></a>{% for n in range(1,total_pages+1) %}<a class="page-pill {{ 'active' if n == page }}" href="{{ url_for('documents.ho_list', storage='1' if is_storage else None, status=status_arg, q=search, page=n) }}">{{ n }}</a>{% endfor %}<a class="page-pill {{ 'disabled' if page >= total_pages }}" href="{{ url_for('documents.ho_list', storage='1' if is_storage else None, status=status_arg, q=search, page=page+1) }}"><i class="fa-solid fa-chevron-right"></i></a></div>{% endif %}
+</div>
+
+{% endblock %}

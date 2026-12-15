@@ -1,0 +1,2736 @@
+{% extends "base.html" %}
+{% block page_title %}{% endblock %}
+
+
+
+{% block content %}
+<style>
+    /* CSS Clean Minimalist Apple - Global */
+    body {
+        background-color: #f5f5f7 !important;
+        color: #1d1d1f;
+        font-family: 'Inter', sans-serif !important;
+        overflow: hidden;
+    }
+
+    /* DATE NAVIGATION */
+    .date-nav-container {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #ffffff;
+        padding: 6px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-date-nav {
+        background: #f5f5f7;
+        border: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #1d1d1f;
+        transition: 0.2s;
+        text-decoration: none;
+    }
+
+    .btn-date-nav:hover {
+        background: #e8e8ed;
+        color: #0071e3;
+    }
+
+    .date-picker-clean {
+        border: none;
+        background: transparent;
+        font-weight: 700;
+        color: #1d1d1f;
+        font-size: 15px;
+        outline: none;
+        cursor: pointer;
+        font-family: 'Inter', sans-serif;
+    }
+
+    /* VERTICAL BACKLOG */
+    .backlog-vertical {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        flex-grow: 1;
+        padding-right: 8px;
+        scrollbar-width: thin;
+        scrollbar-color: #d2d2d7 transparent;
+    }
+
+    .backlog-vertical::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .backlog-vertical::-webkit-scrollbar-thumb {
+        background-color: #d2d2d7;
+        border-radius: 10px;
+    }
+
+    .drag-task {
+        background: white;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        padding: 10px 12px;
+        cursor: grab;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        transition: 0.2s;
+        position: relative;
+        overflow: hidden;
+        min-width: 0;
+        width: 100%;
+        flex-shrink: 0;
+    }
+
+    .drag-task:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transform: translateY(-3px);
+        border-color: rgba(0, 0, 0, 0.15);
+    }
+
+    /* Default left strip colour */
+    .drag-task::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: #10b981;
+    }
+
+    /* SVC = Green */
+    .drag-task[data-type="project"]::before {
+        background: #8b5cf6;
+    }
+
+    /* PRJ = Purple */
+
+    /* --- NEW: URGENT left strip colour --- */
+    .drag-task[data-urgency="urgent"]::before {
+        background: #ff3b30;
+    }
+
+    .drag-task[data-urgency="urgent"] {
+        background-color: #fffafa;
+        border-color: rgba(255, 59, 48, 0.2);
+    }
+
+    .drag-task[data-urgency="urgent"] .drag-task-title {
+        padding-right: 58px;
+    }
+
+    .urgent-corner-label {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        padding: 3px 6px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        background: #ff3b30;
+        color: #fff;
+        font-size: 10px;
+        box-shadow: 0 2px 5px rgba(255, 59, 48, 0.35);
+    }
+
+    .drag-task-title {
+        font-weight: 700;
+        color: #1d1d1f;
+        margin-bottom: 8px;
+        font-size: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .drag-task-meta {
+        font-size: 13px;
+        color: #86868b;
+        margin-bottom: 0px;
+    }
+
+    .drag-task-meta>div {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Compact metric pills */
+    .drag-task-metrics {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+    }
+
+    .metric-pill {
+        background: #f5f5f7;
+        border-radius: 8px;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        color: #1d1d1f;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        line-height: 1.3;
+    }
+
+    .metric-pill i {
+        font-size: 10px;
+        color: #86868b;
+    }
+
+    .metric-pill.is-full {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .metric-pill.is-full i {
+        color: #166534;
+    }
+
+    /* --- NEW: Urgent badge --- */
+    .badge-urgent {
+        background: #ff3b30;
+        color: white;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* FULL WIDTH TIMELINE */
+    .timeline-grid {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 2220px;
+    }
+
+    .timeline-header-row {
+        display: flex;
+        border-bottom: 3px solid #e2e8f0;
+        position: sticky;
+        top: 0;
+        background: #ffffff;
+        z-index: 50;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .timeline-header-cell {
+        flex: 1;
+        padding: 16px 8px;
+        text-align: center;
+        border-left: 1px solid #f5f5f7;
+    }
+
+    .timeline-header-cell.tech-col {
+        flex: 0 0 220px;
+        text-align: left;
+        padding-left: 20px;
+        border-left: none;
+        position: sticky;
+        left: 0;
+        background: #ffffff;
+        z-index: 60;
+        border-right: 3px solid #e2e8f0;
+        border-top-left-radius: 11px;
+    }
+
+    .day-name {
+        font-weight: 700;
+        color: #1d1d1f;
+        font-size: 14px;
+        text-transform: uppercase;
+    }
+
+    .date-number {
+        font-size: 12px;
+        color: #86868b;
+        margin-top: 4px;
+        font-weight: 500;
+    }
+
+    .timeline-row {
+        display: grid;
+        grid-template-columns: 220px repeat(14, minmax(140px, 1fr));
+        border-bottom: 3px solid #e2e8f0;
+    }
+
+    .timeline-row:last-child {
+        border-bottom: none;
+    }
+
+    .timeline-user-cell {
+        grid-column: 1;
+        grid-row: 1 / 100;
+        padding: 16px 16px 16px 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+        color: #1d1d1f;
+        font-size: 14px;
+        border-right: 3px solid #e2e8f0;
+        background: #ffffff;
+        z-index: 40;
+        position: sticky;
+        left: 0;
+    }
+
+    .scanner-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 13px;
+        font-weight: 700;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        background: #0071e3;
+    }
+
+    .timeline-drop-zone {
+        grid-row: 1 / 100;
+        border-right: 1px dashed #e8e8ed;
+        z-index: 1;
+        transition: 0.2s;
+        min-height: 75px;
+        min-width: 140px;
+    }
+
+    .timeline-drop-zone.weekend {
+        background-color: rgba(0, 0, 0, 0.015);
+    }
+
+    .timeline-drop-zone.drag-over {
+        background-color: #e0f2fe !important;
+    }
+
+    .backlog-horizontal.drag-over {
+        background-color: rgba(0, 113, 227, 0.05);
+        border-radius: 12px;
+    }
+
+    /* TIMELINE BLOCKS */
+    .timeline-block {
+        background: #10b981;
+        color: white;
+        padding: 8px 10px;
+        border-radius: 8px;
+        margin: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: grab;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        overflow: hidden;
+        position: relative;
+        z-index: 10;
+        transition: 0.2s;
+        pointer-events: auto;
+    }
+
+    .timeline-block.prj {
+        background: #8b5cf6;
+        box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+    }
+
+    /* --- NEW: URGENT TIMELINE BLOCK --- */
+    .timeline-block.urgent {
+        background: #ff3b30 !important;
+        box-shadow: 0 2px 8px rgba(255, 59, 48, 0.4) !important;
+    }
+
+    /* --- NEW: LEAVE TIMELINE BLOCK --- */
+    .timeline-block.leave-block {
+        background: #ef4444 !important;
+        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4) !important;
+        color: white;
+    }
+
+    /* Other (site check, pick up materials, ...): grey, red stays for Leave and urgent work */
+    .timeline-block.other-block {
+        background: #64748b !important;
+        box-shadow: 0 2px 8px rgba(100, 116, 139, 0.4) !important;
+        color: white;
+    }
+
+    .block-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .timeline-block.reworked {
+        opacity: 0.6;
+        background: #f1f5f9 !important;
+        box-shadow: none !important;
+        border: 1px dashed #94a3b8 !important;
+        color: #64748b !important;
+    }
+
+    .timeline-block.reworked .block-title {
+        text-decoration: line-through;
+    }
+
+    .block-title {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        flex-grow: 1;
+        margin-right: 8px;
+    }
+
+    .block-edit-btn {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        border-radius: 4px;
+        color: white;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: 0.2s;
+        flex-shrink: 0;
+    }
+
+    .block-edit-btn:hover {
+        background: rgba(255, 255, 255, 0.4);
+    }
+
+    .block-body {
+        font-size: 10px;
+        margin-top: 4px;
+        line-height: 1.4;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-weight: 500;
+        opacity: 0.95;
+    }
+
+    .block-body>div {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Modal Clean */
+    .modal-content-clean {
+        border-radius: 20px;
+        border: none;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+
+    .modal-header-clean {
+        border-bottom: 1px solid #f5f5f7;
+        padding: 24px 24px 16px 24px;
+    }
+
+    .modal-body-clean {
+        padding: 24px;
+    }
+
+    .modal-footer-clean {
+        border-top: 1px solid #f5f5f7;
+        padding: 16px 24px 24px 24px;
+    }
+
+    .form-control-clean,
+    .form-select-clean {
+        background: #f5f5f7;
+        border: 1.5px solid transparent;
+        border-radius: 10px;
+        padding: 10px 14px;
+        width: 100%;
+        transition: 0.2s;
+        font-size: 14px;
+        color: #1d1d1f;
+        font-weight: 500;
+    }
+
+    .form-control-clean:focus,
+    .form-select-clean:focus {
+        background: white;
+        border-color: #0071e3;
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+    }
+
+    /* Checkbox List Minimalist */
+    .tech-checkbox-list {
+        background: #f5f5f7;
+        border-radius: 12px;
+        padding: 12px;
+        max-height: 220px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .tech-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #ffffff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: 0.2s;
+        border: 1px solid transparent;
+    }
+
+    .tech-checkbox-item:hover {
+        border-color: #0071e3;
+        box-shadow: 0 2px 8px rgba(0, 113, 227, 0.1);
+    }
+
+    .tech-checkbox-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #0071e3;
+        cursor: pointer;
+    }
+
+    .tech-checkbox-label {
+        font-weight: 600;
+        font-size: 14px;
+        color: #1d1d1f;
+        cursor: pointer;
+        user-select: none;
+        flex-grow: 1;
+    }
+
+    /* Fullscreen toggle button in the tech-col header */
+    .btn-fs-toggle {
+        background: #f5f5f7;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        border-radius: 8px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        cursor: pointer;
+        color: #0071e3;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 8px;
+        transition: 0.2s;
+        vertical-align: middle;
+    }
+
+    .btn-fs-toggle:hover {
+        background: #e0f2fe;
+        transform: scale(1.05);
+    }
+
+    /* === MODE FULLSCREEN === */
+    /* While on: the timeline covers the whole viewport; the sidebar and other elements are hidden */
+    body.scheduler-fullscreen-mode {
+        overflow: hidden !important;
+    }
+
+    body.scheduler-fullscreen-mode .sidebar-glass,
+    body.scheduler-fullscreen-mode .navbar {
+        display: none !important;
+    }
+
+    body.scheduler-fullscreen-mode .page-wrapper,
+    body.scheduler-fullscreen-mode .container-fluid.pt-4 {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    body.scheduler-fullscreen-mode #timeline-scroll-area {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        max-height: none !important;
+        min-height: 100vh !important;
+        z-index: 9999;
+        border-radius: 0 !important;
+        background: #ffffff;
+    }
+
+    /* Floating "Exit Fullscreen" button in the top-right corner while the mode is on */
+    .btn-fs-exit {
+        display: none;
+        position: fixed;
+        top: 12px;
+        right: 16px;
+        z-index: 10000;
+        background: #1d1d1f;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 8px 16px;
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transition: 0.2s;
+    }
+
+    .btn-fs-exit:hover {
+        background: #000;
+        transform: scale(1.03);
+    }
+
+    body.scheduler-fullscreen-mode .btn-fs-exit {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* Add Yearly Public Holidays button */
+    .btn-add-holiday-year {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        border-radius: 14px;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #1d1d1f;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .btn-add-holiday-year:hover {
+        border-color: #ef4444;
+        color: #ef4444;
+        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.08);
+    }
+
+    .btn-add-holiday-year i {
+        color: #ef4444;
+    }
+
+
+
+    @keyframes cascadeSlideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* === END CASCADE BACKLOG CSS === */
+
+    /* Export Schedule XLSX button */
+    .btn-export-xlsx {
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        border-radius: 14px;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #1d1d1f;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: 0.2s;
+        text-decoration: none;
+    }
+
+    .btn-export-xlsx:hover {
+        border-color: #10b981;
+        color: #10b981;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
+        text-decoration: none;
+    }
+
+    .btn-export-xlsx i {
+        color: #10b981;
+    }
+
+    /* Footer toolbar — all tools (date nav + export + holidays) live here */
+    .scheduler-footer-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        padding: 10px 14px;
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+        border: 1px solid rgba(0, 0, 0, 0.04);
+    }
+
+    /* Resize handle on timeline blocks */
+    .resize-handle {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 10px;
+        border-radius: 0 8px 8px 0;
+        background: rgba(255, 255, 255, 0.35);
+        cursor: col-resize;
+        opacity: 0;
+        transition: opacity 0.15s;
+        z-index: 20;
+    }
+
+    .timeline-block:hover .resize-handle {
+        opacity: 1;
+    }
+
+    .timeline-block.is-resizing {
+        opacity: 0.75;
+        cursor: col-resize;
+    }
+
+    .resize-ghost {
+        pointer-events: none;
+        opacity: 0.4;
+        position: absolute;
+        z-index: 30;
+        border-radius: 8px;
+        border: 2px dashed rgba(255, 255, 255, 0.7);
+    }
+
+    /* Backlog search + accordion */
+    .backlog-search {
+        background: #f5f5f7;
+        border: 1.5px solid transparent;
+        border-radius: 10px;
+        padding: 8px 12px;
+        width: 100%;
+        font-size: 13px;
+        font-weight: 500;
+        color: #1d1d1f;
+        outline: none;
+        transition: 0.2s;
+        margin-bottom: 10px;
+    }
+
+    .backlog-search:focus {
+        background: white;
+        border-color: #0071e3;
+        box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.1);
+    }
+
+    /* Apple Minimalist Task Choice Cards */
+    .apple-choice-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        user-select: none;
+        outline: none;
+    }
+
+    .apple-choice-card:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .apple-choice-card:active {
+        transform: scale(0.98);
+        background: #f1f5f9;
+    }
+
+    .apple-choice-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    .apple-choice-info {
+        flex-grow: 1;
+        min-width: 0;
+    }
+
+    .apple-choice-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #1d1d1f;
+        line-height: 1.3;
+    }
+
+    .apple-choice-sub {
+        font-size: 11px;
+        color: #86868b;
+        margin-top: 1px;
+    }
+
+    .apple-choice-chevron {
+        font-size: 11px;
+        color: #c7c7cc;
+        transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .apple-choice-card:hover .apple-choice-chevron {
+        color: #0071e3;
+        transform: translateX(2px);
+    }
+
+    /* Apple Minimalist Back Button */
+    .apple-back-btn {
+        background: transparent;
+        border: none;
+        padding: 4px 8px;
+        margin-left: -6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #0071e3;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+        text-decoration: none;
+    }
+
+    .apple-back-btn:hover {
+        background: rgba(0, 113, 227, 0.08);
+        color: #005bb5;
+    }
+
+    .apple-back-btn i {
+        font-size: 11px;
+    }
+
+    /* Apple Minimalist Filter Select */
+    .apple-filter-select {
+        background-color: #f5f5f7;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #1d1d1f;
+        padding: 5px 8px;
+        outline: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .apple-filter-select:focus {
+        background-color: #ffffff;
+        border-color: #0071e3;
+        box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.12);
+    }
+
+    .backlog-section-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        cursor: pointer;
+        user-select: none;
+        font-weight: 700;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #86868b;
+        border-radius: 8px;
+        transition: 0.15s;
+        margin-bottom: 6px;
+    }
+
+    .backlog-section-header:hover {
+        background: #f5f5f7;
+        color: #1d1d1f;
+    }
+
+    .backlog-section-header .section-count {
+        background: #e8e8ed;
+        color: #1d1d1f;
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: 10px;
+        font-weight: 700;
+        margin-left: auto;
+    }
+
+    .backlog-section-header .section-arrow {
+        font-size: 10px;
+        transition: transform 0.2s;
+    }
+
+    .backlog-section-header.collapsed .section-arrow {
+        transform: rotate(-90deg);
+    }
+
+    .backlog-section-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .backlog-section-body.hidden {
+        display: none;
+    }
+
+    .badge-in-progress {
+        background: #dbeafe;
+        color: #1d4ed8;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+</style>
+
+<div class="container-fluid" style="padding: 8px 16px 8px 16px; max-width: 1800px; margin: 0 auto;">
+    <div style="display: flex; gap: 16px; align-items: stretch; height: calc(100vh - 70px);">
+        <!-- Left column: Backlog + Toolbox (combined into one box) -->
+        <div
+            style="width: 320px; flex-shrink: 0; display: flex; flex-direction: column; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.03);">
+            <!-- Top part: Backlog (light colour) -->
+            <div
+                style="padding: 12px; display: flex; flex-direction: column; flex-grow: 1; overflow: hidden; background: #ffffff;">
+                <!-- 1. Task type choice menu (Apple Minimalist) -->
+                <div id="backlogTypeChoices" class="d-flex flex-column justify-content-center flex-grow-1 px-1">
+                    <div class="text-center mb-3">
+                        <div class="text-muted fw-semibold"
+                            style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px;">Scheduling</div>
+                        <div class="fw-bold text-dark mt-1" style="font-size: 14.5px; letter-spacing: -0.2px;">Choose
+                            a Task Type</div>
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                        <button type="button" class="apple-choice-card w-100 text-start"
+                            onclick="selectBacklogMode('standard')">
+                            <div class="apple-choice-icon" style="background: rgba(0, 113, 227, 0.08); color: #0071e3;">
+                                <i class="fa-solid fa-screwdriver-wrench"></i>
+                            </div>
+                            <div class="apple-choice-info">
+                                <div class="apple-choice-title">SVC &amp; XPRJ</div>
+                                <div class="apple-choice-sub">Service &amp; Maintenance</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right apple-choice-chevron"></i>
+                        </button>
+
+                        <button type="button" class="apple-choice-card w-100 text-start"
+                            onclick="selectBacklogMode('prj')">
+                            <div class="apple-choice-icon"
+                                style="background: rgba(16, 185, 129, 0.08); color: #059669;">
+                                <i class="fa-solid fa-file-signature"></i>
+                            </div>
+                            <div class="apple-choice-info">
+                                <div class="apple-choice-title">PRJ</div>
+                                <div class="apple-choice-sub">Projects &amp; Installation</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right apple-choice-chevron"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Active header once a document type is chosen (fixed above the list) -->
+                <div id="backlogActiveHeader" class="d-none mb-2">
+                    <!-- Top row: Back button & document type label -->
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <button type="button" class="apple-back-btn" onclick="resetBacklogMode()">
+                            <i class="fa-solid fa-chevron-left me-1"></i> Back
+                        </button>
+                        <span id="backlogActiveTypeTitle" class="badge"
+                            style="font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 6px;"></span>
+                    </div>
+
+                    <!-- Search row: document search input -->
+                    <div class="position-relative mb-1">
+                        <i class="fa-solid fa-magnifying-glass position-absolute"
+                            style="left: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #86868b; pointer-events: none;"></i>
+                        <input type="text" id="backlogSearch" class="backlog-search m-0"
+                            style="padding-left: 28px; padding-top: 6px; padding-bottom: 6px; font-size: 12px;"
+                            placeholder="Search documents..." oninput="filterBacklog()">
+                    </div>
+                </div>
+
+                <!-- 3. Two accordion sections: Not Scheduled & In Progress -->
+                <div id="backlogList" class="backlog-vertical" ondragover="allowDrop(event)"
+                    ondrop="drop(event, null, null)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)"
+                    style="display:none;">
+                    <!-- Filled by renderBacklog JS on load -->
+                </div>
+            </div>
+
+            <!-- Bottom part: Toolbox (darker colour, 2 rows) -->
+            <div
+                style="background: #f1f5f9; border-top: 1px solid #e2e8f0; padding: 16px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;">
+                <div class="date-nav-container"
+                    style="margin: 0; padding: 0; border: none; background: transparent; display: flex; gap: 4px;">
+                    <a href="{{ url_for('scheduling.index', start_date=prev_date) }}" class="btn-date-nav"
+                        style="width: 32px; height: 32px; background: white; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #1d1d1f;"><i
+                            class="fa-solid fa-chevron-left" style="font-size: 13px;"></i></a>
+                    <form action="{{ url_for('scheduling.index') }}" method="GET" class="m-0 d-flex align-items-center">
+                        <input type="date" name="start_date" class="date-picker-clean"
+                            style="font-size: 14px; text-align: center; width: 125px; height: 32px; border: 1px solid #e2e8f0; border-radius: 8px; outline: none;"
+                            value="{{ start_date }}" onchange="this.form.submit()">
+                    </form>
+                    <a href="{{ url_for('scheduling.index', start_date=next_date) }}" class="btn-date-nav"
+                        style="width: 32px; height: 32px; background: white; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #1d1d1f;"><i
+                            class="fa-solid fa-chevron-right" style="font-size: 13px;"></i></a>
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: flex-start; width: 100%;">
+                    <button type="button" class="btn btn-sm"
+                        style="background: white; border: 1px solid #e2e8f0; color: #8b5cf6; padding: 8px 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"
+                        onclick="openAutoSuggestModal()" title="Auto-Suggest Schedule">
+                        <i class="fa-solid fa-robot" style="font-size: 16px;"></i>
+                    </button>
+                    <a href="{{ url_for('scheduling.api_export_schedule_xlsx', start_date=start_date) }}"
+                        class="btn btn-sm"
+                        style="background: white; border: 1px solid #e2e8f0; color: #10b981; padding: 8px 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"
+                        title="Export a 31-day schedule calendar">
+                        <i class="fa-solid fa-file-excel" style="font-size: 16px;"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm"
+                        style="background: white; border: 1px solid #e2e8f0; color: #0071e3; padding: 8px 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"
+                        onclick="generateHolidaysYear({{ current_year }})" title="Add Public Holidays">
+                        <i class="fa-solid fa-calendar-plus" style="font-size: 16px;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column: Schedule -->
+        <div class="clean-card"
+            style="padding: 12px; margin-bottom: 0; flex-grow: 1; display: flex; flex-direction: column; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden;">
+            <div id="timeline-scroll-area"
+                style="overflow: auto; flex-grow: 1; border-radius: 12px; background: #ffffff;">
+                <div class="timeline-grid">
+                    <div class="timeline-header-row">
+                        <div class="timeline-header-cell tech-col">
+                            <button type="button" id="btnSchedulerFullscreen" onclick="toggleSchedulerFullscreen()"
+                                title="Fullscreen Scheduler" class="btn-fs-toggle">
+                                <i class="fa-solid fa-expand"></i>
+                            </button>
+                            <span style="color: #86868b; font-weight: 600; font-size: 13px;">TECHNICIANS & TEAMS</span>
+                        </div>
+                        {% for d in dates %}
+                        {% set is_sunday = d.date_obj.weekday() == 6 %}
+                        <div
+                            class="timeline-header-cell {% if is_sunday or d.is_holiday %}weekend{% endif %}">
+                            <div class="day-name" {% if d.is_holiday or is_sunday %}style="color:#ef4444;" {%
+                                endif %}>{{ d.day_name }}</div>
+                            <div class="date-number" {% if d.is_holiday or is_sunday %}style="color:#ef4444;"
+                                {% endif %}>{{ d.formatted }}</div>
+                            {% if d.is_holiday %}
+                            <div
+                                style="font-size: 10px; color: #ef4444; font-weight: 700; background: #fee2e2; border-radius: 4px; padding: 2px 4px; margin-top: 4px; line-height: 1; display: flex; align-items: center; justify-content: space-between;">
+                                {{ d.holiday_name }} <i class="fa-solid fa-xmark ms-1" style="cursor: pointer;"
+                                    onclick="deleteHoliday('{{ d.value }}')" title="Remove Holiday"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% for tech in technicians %}
+                    <div class="timeline-row" id="row-{{ tech.id }}">
+                        <div class="timeline-user-cell"
+                            title="Email: {{ tech.email or 'N/A' }} | Role: {{ tech.role }}">
+                            <div class="scanner-avatar">{{ tech.name[:2] | upper }}</div>
+                            {{ tech.name }}
+                        </div>
+
+                        {% for d in dates %}
+                        <div class="timeline-drop-zone {% if d.date_obj.weekday() == 6 or d.is_holiday %}weekend{% endif %}"
+                            id="zone-{{ tech.id }}-{{ d.value }}" style="grid-column: {{ loop.index + 1 }};"
+                            data-tech-id="{{ tech.id }}" data-date="{{ d.value }}" {% if d.is_today %}data-today="1"{% endif %}
+                            ondblclick="openAbsenceModal({{ tech.id }}, '{{ d.value }}', '{{ tech.name }}')"
+                            ondragover="allowDrop(event)" ondrop="drop(event, {{ tech.id }}, '{{ d.value }}')"
+                            ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="p-5 text-center" style="color: #86868b; font-size: 15px;">No technicians yet.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- FLOATING EXIT BUTTON while Fullscreen mode is on -->
+<button type="button" class="btn-fs-exit" onclick="toggleSchedulerFullscreen()" title="Exit Fullscreen (ESC)">
+    <i class="fa-solid fa-arrow-left"></i> Back
+</button>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;"></div>
+
+<!-- MODAL CONFIRM (Generic) -->
+<div class="modal fade" id="modalConfirm" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content modal-content-clean">
+            <div class="modal-header modal-header-clean">
+                <h5 class="modal-title" id="confirmTitle" style="font-weight: 700;">Confirm</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body modal-body-clean">
+                <div id="confirmMessage" style="font-size: 14px; color: #1d1d1f;"></div>
+            </div>
+            <div class="modal-footer modal-footer-clean d-flex justify-content-between">
+                <button type="button" class="btn" data-bs-dismiss="modal"
+                    style="background: #f5f5f7; color: #1d1d1f; font-weight: 600; border-radius: 10px;">Cancel</button>
+                <button type="button" id="confirmOkBtn" class="btn"
+                    style="background: #dc2626; color: white; font-weight: 600; border-radius: 10px;">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDIT BACKLOG -->
+<div class="modal fade" id="modalEditBacklog" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-clean">
+            <div class="modal-header modal-header-clean">
+                <h5 class="modal-title" style="font-weight: 700;">Edit Estimate: <span id="backlogModalTitle"
+                        style="color: #0071e3;"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body modal-body-clean">
+                <input type="hidden" id="backlogDocType">
+                <input type="hidden" id="backlogDocId">
+
+                <div class="mb-3">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Estimated Days</label>
+                    <div class="input-group">
+                        <input type="number" id="backlogDocDuration" class="form-control-clean"
+                            style="border-top-right-radius: 0; border-bottom-right-radius: 0; flex: 1 1 auto; width: 1%;"
+                            min="1">
+                        <span class="input-group-text"
+                            style="background: #e8e8ed; border: none; font-weight: 600; color: #86868b; border-top-right-radius: 10px; border-bottom-right-radius: 10px;">Days</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer modal-footer-clean">
+                <button type="button" class="btn"
+                    style="background: #0071e3; color: white; font-weight: 600; border-radius: 10px; width: 100%;"
+                    onclick="saveBacklogEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ABSENCE MODAL (LEAVE / HOLIDAY) -->
+<div class="modal fade" id="modalAbsence" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-clean">
+            <div class="modal-header modal-header-clean">
+                <h5 class="modal-title" style="font-weight: 700;">Mark the Calendar</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body modal-body-clean">
+                <input type="hidden" id="absenceTechId">
+                <input type="hidden" id="absenceDate">
+
+                <div class="mb-3">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Start Date</label>
+                    <div id="absenceDateLabel" style="font-size: 15px; font-weight: 600;"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Mark Type</label>
+                    <select id="absenceType" class="form-select-clean" onchange="toggleAbsenceType()">
+                        <option value="leave" id="absenceOptionLeave">Leave / Sick</option>
+                        <option value="other" id="absenceOptionOther">Other</option>
+                        <option value="holiday">Public Holiday (All Technicians)</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="absenceDurationContainer">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">How Many Days?</label>
+                    <input type="number" id="absenceDuration" class="form-control-clean" value="1" min="1">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Notes /
+                        Reason <span id="absenceReasonRequired" style="color: #dc2626; display: none;">(required)</span></label>
+                    <input type="text" id="absenceReason" class="form-control-clean" maxlength="200"
+                        placeholder="e.g. Annual Leave / Sick">
+                </div>
+            </div>
+            <div class="modal-footer modal-footer-clean">
+                <button type="button" class="btn"
+                    style="background: #0071e3; color: white; font-weight: 600; border-radius: 10px; width: 100%;"
+                    onclick="saveAbsence()">Save Mark</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT SCHEDULE MODAL -->
+<div class="modal fade" id="modalEditSchedule" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-clean">
+            <div class="modal-header modal-header-clean">
+                <h5 class="modal-title" style="font-weight: 700;">Edit Schedule: <span id="modalDocTitle"
+                        style="color: #0071e3;"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body modal-body-clean">
+                <input type="hidden" id="editBlockId">
+                <input type="hidden" id="editDocType">
+                <input type="hidden" id="editDocId">
+                <input type="hidden" id="editStartDate">
+
+                <div class="mb-4" id="editDurationSection">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Duration of This Block (On
+                        the Calendar)</label>
+                    <div class="input-group">
+                        <input type="number" id="editBlockDuration" class="form-control-clean"
+                            style="border-top-right-radius: 0; border-bottom-right-radius: 0; flex: 1 1 auto; width: 1%;"
+                            min="1">
+                        <span class="input-group-text"
+                            style="background: #e8e8ed; border: none; font-weight: 600; color: #86868b; border-top-right-radius: 10px; border-bottom-right-radius: 10px;">Days</span>
+                    </div>
+                    <small class="text-muted" style="font-size: 12px;">How many days is this technician
+                        assigned?</small>
+                </div>
+
+                <div class="mb-4" id="editCaptainSection">
+                    <label class="form-label text-muted" style="font-size: 12px; font-weight: 600;">TEAM CAPTAIN</label>
+                    <label class="tech-checkbox-item" style="padding: 6px 12px;">
+                        <input type="checkbox" id="editIsCaptain">
+                        <span class="tech-checkbox-label" style="font-size:12px;">Make this technician the captain of this document</span>
+                    </label>
+                    <small class="text-muted" style="font-size: 12px;">One captain per document; choosing a new captain
+                        replaces the old one automatically.</small>
+                </div>
+
+                <div class="mb-4" id="editEndDateSection" style="display: none;">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Until Which Date?</label>
+                    <input type="date" id="editEndDate" class="form-control-clean">
+                </div>
+
+                <div class="mb-4" id="editReasonSection" style="display: none;">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Notes
+                        <span id="editReasonRequired" style="color: #dc2626; display: none;">(required)</span></label>
+                    <input type="text" id="editReason" class="form-control-clean" maxlength="200">
+                </div>
+
+                <!-- editGlobalSection removed -->
+            </div>
+            <div class="modal-footer modal-footer-clean d-flex justify-content-between">
+                <button type="button" class="btn"
+                    style="background: #fee2e2; color: #dc2626; font-weight: 600; border-radius: 10px;"
+                    onclick="deleteSchedule()">Delete Schedule</button>
+                <button type="button" class="btn"
+                    style="background: #0071e3; color: white; font-weight: 600; border-radius: 10px;"
+                    onclick="saveScheduleEdit()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    // All calendar math is done in Jakarta (UTC+7) date space.
+    // Server dates are YYYY-MM-DD strings assumed Jakarta-local.
+    const VIEW_START_DATE = "{{ start_date }}";
+    const WINDOW_DAYS = {{ window_days }};
+    let schedules = {{ schedules | tojson | safe }};
+    let initialBacklog = {{ backlog_json | tojson | safe }};
+
+    function getDaysDiff(d1, d2) {
+        const [y1, m1, day1] = d1.split('-').map(Number);
+        const [y2, m2, day2] = d2.split('-').map(Number);
+        const ms = Date.UTC(y2, m2 - 1, day2) - Date.UTC(y1, m1 - 1, day1);
+        return Math.round(ms / 86400000);
+    }
+
+    function addDays(dateStr, days) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + days));
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    // ------------------------------------------------------------
+    // UI helpers
+    // ------------------------------------------------------------
+    // Names typed by users (clients, projects, document numbers from Excel imports) go
+    // through textContent, so any "<...>" in them shows as text instead of running as HTML.
+    function escapeHtml(text) {
+        const holder = document.createElement('div');
+        holder.textContent = text ?? '';
+        return holder.innerHTML;
+    }
+
+    function showToast(message, type = 'success') {
+        const colors = { success: '#10b981', error: '#dc2626', warning: '#f59e0b', info: '#0071e3' };
+        const icons = { success: 'check-circle', error: 'circle-xmark', warning: 'triangle-exclamation', info: 'circle-info' };
+        const el = document.createElement('div');
+        el.className = 'toast align-items-center text-white border-0';
+        el.setAttribute('role', 'alert');
+        el.style.cssText = `background:${colors[type]};border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,0.15);min-width:280px;`;
+        el.innerHTML = `<div class="d-flex"><div class="toast-body" style="font-weight:600;font-size:13px;"><i class="fa-solid fa-${icons[type]} me-2"></i></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+        el.querySelector('.toast-body').appendChild(document.createTextNode(' ' + message));
+        document.getElementById('toastContainer').appendChild(el);
+        const t = new bootstrap.Toast(el, { delay: 3500 });
+        t.show();
+        el.addEventListener('hidden.bs.toast', () => el.remove());
+    }
+
+    function showConfirm(message, onConfirm, opts = {}) {
+        const { title = 'Confirm', okText = 'Confirm', danger = true } = opts;
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        const oldBtn = document.getElementById('confirmOkBtn');
+        const newBtn = oldBtn.cloneNode(true);
+        newBtn.textContent = okText;
+        newBtn.style.background = danger ? '#dc2626' : '#0071e3';
+        oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+
+        const modalEl = document.getElementById('modalConfirm');
+        // If another modal is already open (e.g. Edit Schedule), bump z-index so confirm
+        // sits on top. Also bump the new backdrop above the underlying modal so it dims.
+        const stackedOver = document.querySelectorAll('.modal.show').length;
+        if (stackedOver > 0) {
+            const baseZ = 1055 + stackedOver * 20;
+            modalEl.style.zIndex = baseZ + 5;
+            modalEl.addEventListener('shown.bs.modal', () => {
+                const backdrops = document.querySelectorAll('.modal-backdrop');
+                const latest = backdrops[backdrops.length - 1];
+                if (latest) latest.style.zIndex = baseZ;
+            }, { once: true });
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                modalEl.style.zIndex = '';
+            }, { once: true });
+        }
+
+        const modal = new bootstrap.Modal(modalEl);
+        newBtn.addEventListener('click', () => { modal.hide(); onConfirm(); });
+        modal.show();
+    }
+
+    async function apiCall(url, options = {}, { silent = false } = {}) {
+        if (url.startsWith('/api/')) {
+            url = '/scheduling' + url;
+        }
+        try {
+            const res = await fetch(url, options);
+            let data = {};
+            try { data = await res.json(); } catch (e) { }
+            if (!res.ok || data.status === 'error') {
+                throw new Error(data.message || `HTTP ${res.status}`);
+            }
+            return data;
+        } catch (e) {
+            if (!silent) showToast(e.message || 'Could not connect to the server', 'error');
+            throw e;
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Initial render (uses server-rendered schedules for first paint)
+    // ------------------------------------------------------------
+    document.addEventListener("DOMContentLoaded", () => {
+        renderBacklog({ backlog: initialBacklog });
+        renderTimeline(schedules);
+        centerToday();
+    });
+
+    // When today is in the window, scroll the calendar so today sits in the middle.
+    function centerToday() {
+        const area = document.getElementById('timeline-scroll-area');
+        const cell = document.querySelector('.timeline-drop-zone[data-today="1"]');
+        if (!area || !cell) return;
+        const areaRect = area.getBoundingClientRect();
+        const cellRect = cell.getBoundingClientRect();
+        area.scrollLeft += (cellRect.left + cellRect.width / 2) - (areaRect.left + areaRect.width / 2);
+    }
+
+    function renderTimeline(scheds) {
+        document.querySelectorAll('.timeline-block').forEach(n => n.remove());
+        scheds.sort((a, b) => new Date(a.start_date) - new Date(b.start_date));
+        const occupied = {};
+        scheds.forEach(sched => {
+            if (!occupied[sched.user_id]) {
+                occupied[sched.user_id] = Array(100).fill().map(() => Array(8).fill(false));
+            }
+            renderBlockInGrid(sched.user_id, sched, occupied[sched.user_id]);
+        });
+    }
+
+    function renderBlockInGrid(techId, sched, techOccupied) {
+        const rowEl = document.getElementById(`row-${techId}`);
+        if (!rowEl) return;
+
+        let diff = getDaysDiff(VIEW_START_DATE, sched.start_date);
+        let colStart = 1 + diff;
+        let renderDuration = parseInt(sched.days_duration);
+        let isContinued = false;
+        let hiddenDays = 0;  // days of the block before the first visible day
+
+        if (colStart < 1) {
+            hiddenDays = 1 - colStart;
+            renderDuration = renderDuration + (colStart - 1);
+            colStart = 1;
+            isContinued = true;
+        }
+
+        let isCutEnd = false;
+        if (colStart + renderDuration - 1 > WINDOW_DAYS) {
+            renderDuration = WINDOW_DAYS - colStart + 1;
+            isCutEnd = true;
+        }
+
+        if (renderDuration <= 0) return;
+
+        // Anti-overlap: find first empty grid row
+        let gridRow = 1;
+        while (gridRow < 99) {
+            let isFree = true;
+            for (let c = colStart; c < colStart + renderDuration; c++) {
+                if (techOccupied[gridRow][c]) { isFree = false; break; }
+            }
+            if (isFree) break;
+            gridRow++;
+        }
+        for (let c = colStart; c < colStart + renderDuration; c++) {
+            techOccupied[gridRow][c] = true;
+        }
+
+        let baseClass = sched.doc_type === 'prj' ? 'prj' : '';
+        let urgency = 'normal';
+        const backlogEl = document.getElementById(`backlog-${sched.doc_type}-${sched.project_id}`);
+        if (backlogEl) urgency = backlogEl.dataset.urgency;
+        if (urgency === 'urgent') baseClass = 'urgent';
+        const isOther = sched.doc_type === 'leave' && sched.absence === 'other';  // Other
+        if (sched.doc_type === 'leave') baseClass = isOther ? 'other-block' : 'leave-block';
+
+        // Per-document color: 2 separate palettes so SVC and PRJ never share a colour.
+        // Pink was removed from SVC and replaced by teal. Red is excluded (reserved for urgent/leave).
+        const SVC_PALETTE = ['#6366f1', '#8b5cf6', '#10b981', '#06b6d4', '#f59e0b', '#14b8a6'];
+        // order: indigo, purple, emerald, cyan, amber, teal
+        const PRJ_PALETTE = ['#0ea5e9', '#84cc16', '#a855f7', '#22d3ee', '#eab308', '#f97316'];
+        // order: sky, lime, violet, light-cyan, yellow, orange
+
+        const isOverrideColor = (urgency === 'urgent') || (sched.doc_type === 'leave');
+        let docColor = null;
+        if (!isOverrideColor) {
+            if (sched.doc_type === 'svc') {
+                docColor = SVC_PALETTE[(sched.project_id - 1) % SVC_PALETTE.length];
+            } else if (sched.doc_type === 'prj') {
+                docColor = PRJ_PALETTE[(sched.project_id - 1) % PRJ_PALETTE.length];
+            } else if (sched.doc_type === 'xprj') {
+                // XPRJ uses the PRJ palette shifted 3 steps so it never matches its parent PRJ
+                docColor = PRJ_PALETTE[(sched.project_id - 1 + 3) % PRJ_PALETTE.length];
+            }
+        }
+
+        let iconHtml = '';
+        if (sched.doc_type === 'leave') {
+            iconHtml = isOther ? '<i class="fa-solid fa-thumbtack"></i>' : '<i class="fa-solid fa-bed"></i>';
+        }
+
+        const block = document.createElement('div');
+        block.className = `timeline-block ${baseClass}`;
+        if (sched.status === 'Reworked') {
+            block.classList.add('reworked');
+        }
+        if (docColor) {
+            // Inline style beats the class background. Urgent/leave use !important, so they still win.
+            block.style.background = docColor;
+            // The box-shadow follows the tint to match the new background
+            block.style.boxShadow = `0 2px 8px ${docColor}66`; // 66 = ~40% alpha hex
+        }
+        block.id = `block-${sched.id}`;
+        block.dataset.blockId = sched.id;
+        block.dataset.docType = sched.doc_type;
+        block.dataset.docId = sched.project_id;
+        block.dataset.duration = sched.days_duration;
+        block.dataset.docNo = sched.doc_no;
+        block.draggable = true;
+        block.dataset.techId = sched.user_id;
+        block.dataset.startDate = sched.start_date;
+        block.dataset.hiddenDays = hiddenDays;
+        block.dataset.shownDays = renderDuration;
+        block.addEventListener('dragstart', dragExistingBlock);
+        block.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEditModal(sched.id, sched.doc_type, sched.project_id, sched.days_duration, sched.doc_no, sched.estimated_days, sched.start_date, sched.is_captain, sched.absence, sched.reason);
+        });
+        // A block is also a drop target: the drop goes to the day cell under the cursor
+        // (not to this block's own start date, which may lie before the visible window).
+        block.addEventListener('dragover', allowDrop);
+        block.addEventListener('drop', (ev) => {
+            // Do not let this drop bubble to the parent cell's inline handler,
+            // which would otherwise submit the same assignment twice.
+            ev.stopPropagation();
+            const zone = dropZoneAt(ev.clientX, ev.clientY);
+            if (zone) {
+                performCellDrop(ev, parseInt(zone.dataset.techId), zone.dataset.date);
+            } else {
+                ev.preventDefault();
+            }
+        });
+
+        block.style.gridColumn = `${colStart + 1} / span ${renderDuration}`;
+        block.style.gridRow = `${gridRow}`;
+
+        if (isContinued) {
+            block.style.borderTopLeftRadius = '0';
+            block.style.borderBottomLeftRadius = '0';
+            block.style.borderLeft = '3px dashed rgba(255,255,255,0.7)';
+        }
+        if (isCutEnd) {
+            block.style.borderTopRightRadius = '0';
+            block.style.borderBottomRightRadius = '0';
+            block.style.borderRight = '3px dashed rgba(255,255,255,0.7)';
+        }
+
+        let docTypeLabel = sched.doc_type.toUpperCase();
+        if (sched.doc_type === 'xprj') docTypeLabel = 'XPRJ';
+        if (sched.doc_type === 'leave') docTypeLabel = isOther ? 'OTHER' : 'LEAVE';
+
+        // Extract the leading number from doc_no (e.g., '08/SVC/26' → '08')
+        const docNumber = (sched.doc_no && sched.doc_no.indexOf('/') !== -1)
+            ? sched.doc_no.split('/')[0]
+            : sched.doc_no;
+        const codeLine = sched.doc_type === 'leave' ? docTypeLabel : `${docTypeLabel}_${docNumber}`;
+
+        // Determine display name (second line):
+        //   SVC              → client_name
+        //   Task with an MP  → MP name
+        //   Standalone PRJ   → prj_title
+        //   Anything else    → no second line
+        let displayName = '';
+        let displayIcon = '';
+        if (sched.doc_type === 'leave') {
+            displayName = sched.doc_no; // leave_reason already in doc_no field
+            displayIcon = isOther ? '<i class="fa-solid fa-thumbtack"></i> ' : '<i class="fa-solid fa-bed"></i> ';
+        } else if (sched.doc_type === 'svc') {
+            displayName = sched.client_name || '';
+            displayIcon = '<i class="fa-regular fa-building"></i> ';
+        } else if (sched.project_name) {
+            displayName = sched.project_name;
+            displayIcon = '<i class="fa-regular fa-folder-open"></i> ';
+        } else if (sched.doc_type === 'prj') {
+            displayName = sched.prj_title || '';
+            displayIcon = '<i class="fa-regular fa-clipboard"></i> ';
+        }
+
+        const titleLabel = displayName ? `${codeLine} — ${displayName}` : codeLine;
+        const actualDuration = parseInt(sched.days_duration);
+
+        // Header / body built via DOM API so untrusted strings can't break out as HTML
+        const headerEl = document.createElement('div');
+        headerEl.className = 'block-header';
+        const titleEl = document.createElement('div');
+        titleEl.className = 'block-title';
+        titleEl.title = titleLabel;
+        titleEl.innerHTML = iconHtml ? (iconHtml + ' ') : '';
+        if (sched.is_captain) {
+            const captainEl = document.createElement('strong');
+            captainEl.textContent = 'CAPTAIN · ';
+            titleEl.appendChild(captainEl);
+        }
+        titleEl.appendChild(document.createTextNode(codeLine));
+        headerEl.appendChild(titleEl);
+        block.appendChild(headerEl);
+
+        if (displayName || sched.child_docs) {
+            const bodyEl = document.createElement('div');
+            bodyEl.className = 'block-body';
+            if (displayName) {
+                const d = document.createElement('div');
+                d.title = displayName;
+                d.innerHTML = displayIcon;
+                d.appendChild(document.createTextNode(displayName));
+                bodyEl.appendChild(d);
+            }
+            if (sched.child_docs) {
+                const d = document.createElement('div');
+                d.title = sched.child_docs;
+                d.innerHTML = '<i class="fa-solid fa-link"></i> ';
+                d.appendChild(document.createTextNode(sched.child_docs));
+                bodyEl.appendChild(d);
+            }
+            block.appendChild(bodyEl);
+        }
+
+        // Resize handle — appended last so it sits on top
+        if (sched.doc_type !== 'leave') {
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'resize-handle';
+            resizeHandle.title = 'Drag to change the duration';
+            resizeHandle.addEventListener('mousedown', (e) => startResize(e, block, sched));
+            block.appendChild(resizeHandle);
+        }
+
+        rowEl.appendChild(block);
+    }
+
+    // ------------------------------------------------------------
+    // Live refresh
+    // ------------------------------------------------------------
+    async function refreshDashboard(silent = false) {
+        try {
+            const data = await apiCall(`/api/dashboard_state?start_date=${VIEW_START_DATE}`, {}, { silent });
+            renderBacklog(data);
+            schedules = data.schedules;
+            renderTimeline(schedules);
+        } catch (e) { /* toast already shown, or a silent background refresh */ }
+    }
+
+    // ------------------------------------------------------------
+    // Auto-refresh: when two people plan at the same time, each picks up the other's
+    // changes every 5 minutes, and right away when coming back to this tab or window.
+    // A hidden tab skips the timer (it refreshes on return instead). Background
+    // refreshes stay quiet: a short network hiccup does not pop up an error toast.
+    // ------------------------------------------------------------
+    const AUTO_REFRESH_MS = 5 * 60 * 1000;
+    const MIN_REFRESH_GAP_MS = 10 * 1000;
+    let backgroundRefreshBusy = false;
+    let lastBackgroundRefresh = Date.now();
+
+    async function backgroundRefresh() {
+        if (document.visibilityState !== 'visible' || backgroundRefreshBusy) return;
+        if (Date.now() - lastBackgroundRefresh < MIN_REFRESH_GAP_MS) return;
+        backgroundRefreshBusy = true;
+        try {
+            await refreshDashboard(true);
+        } finally {
+            lastBackgroundRefresh = Date.now();
+            backgroundRefreshBusy = false;
+        }
+    }
+
+    setInterval(backgroundRefresh, AUTO_REFRESH_MS);
+    document.addEventListener('visibilitychange', backgroundRefresh);
+    window.addEventListener('focus', backgroundRefresh);
+
+    // Backlog store (for the search filter)
+    let _backlogData = [];
+    let _backlogMode = null;
+
+    // Display order: XPRJ, then Urgent (SVC of a Contract client / PRJ marked Urgent), then Normal.
+    // JS sort is stable, so the server's aging order is kept inside each group.
+    function backlogRank(item) {
+        if (item.doc_type === 'xprj') return 0;
+        return (item.urgency || '').toLowerCase() === 'urgent' ? 1 : 2;
+    }
+
+    function compareBacklog(a, b) {
+        return backlogRank(a) - backlogRank(b);
+    }
+
+    function selectBacklogMode(mode) {
+        _backlogMode = mode;
+        // When a mode opens, start from a tidy view with every folder closed.
+        if (mode === 'prj') {
+            try { localStorage.removeItem('doctaskMpFolderStates'); } catch (e) { }
+        } else {
+            _sectionStates = { unscheduled: false, inProgress: false };
+            saveSectionStates(_sectionStates);
+        }
+        const typeChoices = document.getElementById('backlogTypeChoices');
+        if (typeChoices) {
+            typeChoices.classList.add('d-none');
+            typeChoices.classList.remove('d-flex');
+        }
+
+        const activeHeader = document.getElementById('backlogActiveHeader');
+        if (activeHeader) activeHeader.classList.remove('d-none');
+
+        const list = document.getElementById('backlogList');
+        if (list) list.style.display = 'flex';
+
+        const typeTitle = document.getElementById('backlogActiveTypeTitle');
+        const search = document.getElementById('backlogSearch');
+
+        if (mode === 'prj') {
+            if (typeTitle) {
+                typeTitle.textContent = 'PRJ';
+                typeTitle.style.background = 'rgba(16, 185, 129, 0.12)';
+                typeTitle.style.color = '#047857';
+            }
+            if (search) search.placeholder = 'Search PRJ, client, or MP...';
+        } else {
+            if (typeTitle) {
+                typeTitle.textContent = 'SVC & XPRJ';
+                typeTitle.style.background = 'rgba(0, 113, 227, 0.12)';
+                typeTitle.style.color = '#0071e3';
+            }
+            if (search) search.placeholder = 'Search SVC or XPRJ...';
+        }
+
+        filterBacklog();
+    }
+
+    function resetBacklogMode() {
+        _backlogMode = null;
+        const activeHeader = document.getElementById('backlogActiveHeader');
+        if (activeHeader) activeHeader.classList.add('d-none');
+
+        const typeChoices = document.getElementById('backlogTypeChoices');
+        if (typeChoices) {
+            typeChoices.classList.remove('d-none');
+            typeChoices.classList.add('d-flex');
+        }
+
+        const list = document.getElementById('backlogList');
+        if (list) list.style.display = 'none';
+
+        // Reset search input
+        const search = document.getElementById('backlogSearch');
+        if (search) search.value = '';
+
+        filterBacklog();
+    }
+
+    function renderBacklog(payload) {
+        _backlogData = payload.backlog || [];
+        if (!_backlogMode) {
+            const list = document.getElementById('backlogList');
+            if (list) list.style.display = 'none';
+            const activeHeader = document.getElementById('backlogActiveHeader');
+            if (activeHeader) activeHeader.classList.add('d-none');
+            const choices = document.getElementById('backlogTypeChoices');
+            if (choices) {
+                choices.classList.remove('d-none');
+                choices.classList.add('d-flex');
+            }
+        }
+        filterBacklog(); // Re-apply the active filter, if any
+    }
+
+    function filterBacklog() {
+        if (!_backlogMode) {
+            const root = document.getElementById('backlogList');
+            if (root) root.innerHTML = '';
+            return;
+        }
+
+        const q = (document.getElementById('backlogSearch')?.value || '').toLowerCase().trim();
+
+        // 1. Filter by mode (PRJ vs SVC/XPRJ)
+        let items = _backlogData.filter(item => _backlogMode === 'prj' ? item.doc_type === 'prj' : item.doc_type !== 'prj');
+
+        // 2. Search query filter
+        if (q) {
+            items = items.filter(item =>
+                (item.doc_no || '').toLowerCase().includes(q) ||
+                (item.client_name || '').toLowerCase().includes(q) ||
+                (item.project_name || '').toLowerCase().includes(q) ||
+                (item.prj_title || '').toLowerCase().includes(q) ||
+                (item.doc_type || '').toLowerCase().includes(q)
+            );
+        }
+
+        // 3. Priority sorting: XPRJ, then Urgent, then Normal
+        items.sort(compareBacklog);
+
+        _renderBacklogFiltered(items);
+    }
+
+    // The state is kept while the user stays in this mode; the default is always closed.
+    function getSectionStates() {
+        try {
+            const stored = localStorage.getItem('doctaskAccordionStates');
+            if (stored) return JSON.parse(stored);
+        } catch (e) { }
+        return { unscheduled: false, inProgress: false };
+    }
+
+    function saveSectionStates(states) {
+        localStorage.setItem('doctaskAccordionStates', JSON.stringify(states));
+    }
+
+    let _sectionStates = getSectionStates();
+
+    function _renderBacklogFiltered(backlog) {
+        const root = document.getElementById('backlogList');
+        root.innerHTML = '';
+
+        // Show only documents that are Online / active
+        const activeBacklog = backlog.filter(i => (i.status || 'Online') === 'Online');
+
+        if (activeBacklog.length === 0) {
+            root.innerHTML = '<div class="text-center py-4 text-muted w-100" style="font-size: 12.5px; font-weight: 500;"><i class="fa-regular fa-folder-open d-block mb-2 text-secondary" style="font-size: 24px; opacity: 0.4;"></i>No matching active documents.</div>';
+            return;
+        }
+
+        // PRJ MODE ONLY: show MP folders (dropdowns) and the standalone PRJ list (no In Progress / Not Scheduled grouping)
+        if (_backlogMode === 'prj') {
+            const mpGroups = {};
+            const standalone = [];
+
+            activeBacklog.forEach(item => {
+                if (item.project_name) {
+                    (mpGroups[item.project_name] ||= []).push(item);
+                } else {
+                    standalone.push(item);
+                }
+            });
+
+            // Read the MP folders' collapse state from localStorage
+            const getMpStates = () => {
+                try {
+                    const s = localStorage.getItem('doctaskMpFolderStates');
+                    if (s) return JSON.parse(s);
+                } catch (e) { }
+                return {};
+            };
+            const mpStates = getMpStates();
+
+            // Sort the Master Projects (those with urgent work go on top)
+            const mpNames = Object.keys(mpGroups).sort((a, b) => {
+                const hasUrgA = mpGroups[a].some(it => (it.urgency || '').toLowerCase() === 'urgent');
+                const hasUrgB = mpGroups[b].some(it => (it.urgency || '').toLowerCase() === 'urgent');
+                if (hasUrgA && !hasUrgB) return -1;
+                if (!hasUrgA && hasUrgB) return 1;
+                return a.localeCompare(b);
+            });
+
+            // 1. Render the Master Project folders
+            mpNames.forEach(projectName => {
+                const projectItems = mpGroups[projectName];
+                projectItems.sort(compareBacklog);
+
+                const folderWrapper = document.createElement('div');
+                folderWrapper.className = 'prj-mp-folder mb-1';
+
+                const isOpen = mpStates[projectName] === true; // closed by default
+
+                const folderHeader = document.createElement('div');
+                folderHeader.className = 'prj-folder-header d-flex align-items-center justify-content-between px-2 py-1 rounded' + (isOpen ? '' : ' collapsed');
+                folderHeader.style.cssText = 'background: #ecfdf5; border: 1px solid #a7f3d0; cursor: pointer; user-select: none; transition: all 0.2s ease;';
+                folderHeader.innerHTML = `
+                    <div class="d-flex align-items-center gap-2 overflow-hidden">
+                        <i class="fa-solid fa-chevron-down prj-folder-arrow" style="font-size: 10px; color: #047857; transition: transform 0.2s ease; ${isOpen ? '' : 'transform: rotate(-90deg);'}"></i>
+                        <i class="fa-regular fa-folder-open" style="color: #059669; font-size: 13px;"></i>
+                        <span class="text-truncate fw-bold" style="color: #065f46; font-size: 12px;" title="${escapeHtml(projectName)}">${escapeHtml(projectName)}</span>
+                    </div>
+                    <span class="badge rounded-pill" style="background: #10b981; color: white; font-size: 10px; font-weight: 700; padding: 3px 7px;">${projectItems.length}</span>
+                `;
+
+                const folderBody = document.createElement('div');
+                folderBody.className = 'prj-folder-body mt-1 d-flex flex-column gap-1' + (isOpen ? '' : ' d-none');
+                folderBody.style.paddingLeft = '6px';
+                folderBody.style.borderLeft = '2px solid #a7f3d0';
+                folderBody.style.marginLeft = '8px';
+
+                projectItems.forEach(item => folderBody.appendChild(buildBacklogCard(item)));
+
+                folderHeader.addEventListener('click', () => {
+                    const nowHidden = folderBody.classList.toggle('d-none');
+                    const arrow = folderHeader.querySelector('.prj-folder-arrow');
+                    if (arrow) {
+                        arrow.style.transform = nowHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+                    }
+                    folderHeader.classList.toggle('collapsed', nowHidden);
+                    mpStates[projectName] = !nowHidden;
+                    try {
+                        localStorage.setItem('doctaskMpFolderStates', JSON.stringify(mpStates));
+                    } catch (e) { }
+                });
+
+                folderWrapper.appendChild(folderHeader);
+                folderWrapper.appendChild(folderBody);
+                root.appendChild(folderWrapper);
+            });
+
+            // 2. Render the standalone PRJ list (no MP) directly, without a header
+            if (standalone.length > 0) {
+                standalone.sort(compareBacklog);
+                standalone.forEach(item => root.appendChild(buildBacklogCard(item)));
+            }
+
+            return;
+        }
+
+        // STANDARD MODE (SVC & XPRJ): keeps the 2 accordion sections (Not Scheduled & In Progress)
+        const unscheduled = activeBacklog.filter(i => i.assigned_days === 0);
+        const inProgress = activeBacklog.filter(i => i.assigned_days > 0);
+
+        // Section builder with a persistent state
+        function makeSection(label, color, items, stateKey) {
+            const isOpen = _sectionStates[stateKey] === true;
+            const wrapper = document.createElement('div');
+            wrapper.style.marginBottom = '8px';
+
+            const hdr = document.createElement('div');
+            hdr.className = 'backlog-section-header' + (isOpen ? '' : ' collapsed');
+            hdr.innerHTML = `<i class="fa-solid fa-chevron-down section-arrow"></i><span>${label}</span><span class="section-count" style="background:${color}20;color:${color};">${items.length}</span>`;
+
+            const body = document.createElement('div');
+            body.className = 'backlog-section-body' + (isOpen ? '' : ' hidden');
+
+            // Sorted by urgency inside each accordion
+            items.sort(compareBacklog);
+            items.forEach(item => body.appendChild(buildBacklogCard(item)));
+
+            hdr.addEventListener('click', () => {
+                const nowOpen = body.classList.toggle('hidden');
+                hdr.classList.toggle('collapsed', nowOpen);
+                _sectionStates[stateKey] = !nowOpen;
+                saveSectionStates(_sectionStates);
+            });
+
+            wrapper.appendChild(hdr);
+            wrapper.appendChild(body);
+            root.appendChild(wrapper);
+        }
+
+        makeSection('Not Scheduled', '#f59e0b', unscheduled, 'unscheduled');
+        makeSection('In Progress', '#10b981', inProgress, 'inProgress');
+    }
+
+    function buildBacklogCard(item) {
+        const card = document.createElement('div');
+        card.className = `drag-task ${item.doc_type}`;
+        card.draggable = true;
+        card.id = `backlog-${item.doc_type}-${item.id}`;
+        card.dataset.docId = item.id;
+        card.dataset.type = item.doc_type;
+        card.dataset.duration = 1;  // 1 day by default on drop
+        const isUrgent = (item.urgency || '').toLowerCase() === 'urgent';
+        card.dataset.urgency = isUrgent ? 'urgent' : 'normal';
+        card.dataset.title = item.doc_no;
+        card.dataset.meta = item.client_name;
+        card.addEventListener('dragstart', drag);
+        card.addEventListener('dragover', allowDrop);
+        card.addEventListener('drop', performBacklogDrop);
+
+        if (isUrgent) {
+            const urgentIcon = document.createElement('span');
+            urgentIcon.className = 'urgent-corner-label';
+            urgentIcon.title = 'Urgent';
+            urgentIcon.setAttribute('aria-label', 'Urgent');
+            urgentIcon.textContent = 'Urgent';
+            card.appendChild(urgentIcon);
+        }
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'drag-task-title';
+
+        // Row 1: Doc No
+        const titleText = document.createElement('div');
+        titleText.style.fontWeight = '700';
+        titleText.appendChild(document.createTextNode(item.doc_no));
+        header.appendChild(titleText);
+
+        // Row 2: Actions
+        const actionRow = document.createElement('div');
+        actionRow.className = 'd-flex align-items-center gap-2';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-sm btn-light p-1';
+        editBtn.style.cssText = 'line-height:1;border:1px solid #e2e8f0;background:transparent;color:#86868b;';
+        editBtn.title = 'Edit Estimated Days';
+        editBtn.innerHTML = '<i class="fa-solid fa-pen" style="font-size:10px;"></i>';
+        // Stop the card from dragging when the edit button is clicked
+        editBtn.addEventListener('mousedown', e => e.stopPropagation());
+        editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openBacklogEditModal(item.doc_type, item.id, item.doc_no, item.estimated_days || 2);
+        });
+        actionRow.appendChild(editBtn);
+
+        if (item.assigned_days > 0) {
+            const bp = document.createElement('span');
+            bp.className = 'badge-in-progress';
+            bp.textContent = 'In Progress';
+            actionRow.appendChild(bp);
+        }
+        if (item.escalation_reason) {
+            const eb = document.createElement('span');
+            eb.className = 'badge';
+            eb.style.cssText = 'background:#dc2626;color:white;font-size:10px;padding:3px 6px;border-radius:4px;cursor:help;';
+            eb.title = item.escalation_reason;
+            eb.innerHTML = '<i class="fa-solid fa-arrow-up me-1"></i> SLA Breached';
+            actionRow.appendChild(eb);
+        }
+
+        header.appendChild(actionRow);
+
+        // Meta
+        const meta = document.createElement('div');
+        meta.className = 'drag-task-meta';
+        const company = document.createElement('div');
+        company.title = item.client_name;
+        company.innerHTML = '<i class="fa-regular fa-building me-1"></i> ';
+        company.appendChild(document.createTextNode(item.client_name));
+        meta.appendChild(company);
+        if (item.project_name) {
+            const proj = document.createElement('div');
+            proj.title = item.project_name;
+            proj.style.marginTop = '4px';
+            proj.innerHTML = '<i class="fa-regular fa-folder-open me-1"></i> ';
+            proj.appendChild(document.createTextNode(item.project_name));
+            meta.appendChild(proj);
+        }
+
+        card.append(header, meta);
+        return card;
+    }
+
+    // ------------------------------------------------------------
+    // Drag & Drop
+    // ------------------------------------------------------------
+    function drag(ev) {
+        const el = ev.currentTarget;
+        ev.dataTransfer.setData("type", el.dataset.type);
+        ev.dataTransfer.setData("docId", el.dataset.docId);
+        ev.dataTransfer.setData("duration", el.dataset.duration);
+        ev.dataTransfer.setData("docNo", el.dataset.title);
+        ev.dataTransfer.setData("existingBlockId", "");
+    }
+
+    function dragExistingBlock(ev) {
+        const el = ev.currentTarget;
+        // Which day of the block was grabbed, counted from its real start (also the days
+        // hidden before the visible window): that day stays under the cursor on drop.
+        const rect = el.getBoundingClientRect();
+        const shown = Math.max(1, parseInt(el.dataset.shownDays) || 1);
+        const grabbedColumn = Math.min(shown - 1, Math.max(0, Math.floor((ev.clientX - rect.left) / (rect.width / shown))));
+        const grabOffset = (parseInt(el.dataset.hiddenDays) || 0) + grabbedColumn;
+        ev.dataTransfer.setData("existingBlockId", el.dataset.blockId);
+        ev.dataTransfer.setData("grabOffset", String(grabOffset));
+        ev.dataTransfer.setData("type", el.dataset.docType);
+        ev.dataTransfer.setData("docId", el.dataset.docId);
+        ev.dataTransfer.setData("duration", el.dataset.duration);
+        ev.dataTransfer.setData("docNo", el.dataset.docNo);
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); }
+
+    // The day cell (technician + date) under a point, also when a block covers it.
+    function dropZoneAt(x, y) {
+        return document.elementsFromPoint(x, y)
+            .find(el => el.classList && el.classList.contains('timeline-drop-zone')) || null;
+    }
+    function dragEnter(ev) {
+        const zone = ev.currentTarget;
+        if (zone.classList.contains('timeline-drop-zone') || zone.id === 'backlogList') {
+            zone.classList.add('drag-over');
+        }
+    }
+    function dragLeave(ev) {
+        const zone = ev.currentTarget;
+        if (zone.classList.contains('timeline-drop-zone') || zone.id === 'backlogList') {
+            zone.classList.remove('drag-over');
+        }
+    }
+
+    async function performBacklogDrop(ev) {
+        ev.preventDefault();
+        const existingBlockId = ev.dataTransfer.getData("existingBlockId");
+        if (!existingBlockId) return;
+        try {
+            await apiCall('/api/remove_task', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ block_id: existingBlockId })
+            });
+            showToast('Schedule moved back to the queue');
+            await refreshDashboard();
+        } catch (e) { }
+    }
+
+    async function performCellDrop(ev, technician, dateValue) {
+        ev.preventDefault();
+        const existingBlockId = ev.dataTransfer.getData("existingBlockId");
+        const docType = ev.dataTransfer.getData("type");
+        const docId = ev.dataTransfer.getData("docId");
+        const duration = ev.dataTransfer.getData("duration");
+        try {
+            if (existingBlockId) {
+                // Moving a block is one change on the server: if it is refused, the block
+                // stays where it was.  The grabbed day lands on the cell under the cursor.
+                const grabOffset = parseInt(ev.dataTransfer.getData("grabOffset")) || 0;
+                const newStart = addDays(dateValue, -grabOffset);
+                const current = schedules.find(s => String(s.id) === String(existingBlockId));
+                if (current && String(current.user_id) === String(technician) && current.start_date === newStart) {
+                    return;  // dropped where it already was
+                }
+                await apiCall('/api/move_task', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ block_id: existingBlockId, user_id: technician, start_date: newStart })
+                });
+                showToast('Schedule moved');
+            } else {
+                await apiCall('/api/assign_task', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        doc_type: docType, doc_id: docId, user_id: technician,
+                        start_date: dateValue, days_duration: duration
+                    })
+                });
+                showToast('Schedule added');
+            }
+            await refreshDashboard();
+        } catch (e) { }
+    }
+
+    // Thin dispatcher kept under the name `drop` because the timeline cells'
+    // inline ondrop="drop(event, techId, date)" still calls this.
+    function drop(ev, technician, dateValue) {
+        const dropZone = ev.currentTarget;
+        dropZone.classList.remove('drag-over');
+        if (dropZone.id === 'backlogList') {
+            performBacklogDrop(ev);
+        } else if (dropZone.classList.contains('timeline-drop-zone')) {
+            performCellDrop(ev, technician, dateValue);
+        }
+    }
+
+    // (Multi-assign modal removed — all scheduling is drag-and-drop)
+
+    // ------------------------------------------------------------
+    // Drag-to-Resize logic
+    // ------------------------------------------------------------
+    function startResize(e, block, sched) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const grid = document.getElementById('timeline-scroll-area');
+        const gridRect = grid.getBoundingClientRect();
+        const blockRect = block.getBoundingClientRect();
+        // Real column width: columns are minmax(140px, 1fr), so wider than 140px on big screens.
+        const firstZone = document.querySelector('.timeline-drop-zone');
+        const colWidth = firstZone ? firstZone.getBoundingClientRect().width : 140;
+        // Days of the block before the visible window: they stay part of it.
+        const hiddenDays = parseInt(block.dataset.hiddenDays) || 0;
+
+        // The block's start column (relative to the grid scroll)
+        const scrollLeft = grid.scrollLeft;
+        const blockLeft = blockRect.left - gridRect.left + scrollLeft - 220; // 220 = tech col
+        const colStart = Math.round(blockLeft / colWidth); // 0-indexed from the first day column
+        const originalDuration = parseInt(sched.days_duration);
+
+        // Ghost block
+        const ghost = document.createElement('div');
+        ghost.className = 'resize-ghost';
+        ghost.style.cssText = `
+            position: fixed;
+            top: ${blockRect.top}px;
+            left: ${blockRect.left}px;
+            height: ${blockRect.height}px;
+            width: ${blockRect.width}px;
+            background: ${block.style.background || '#10b981'};
+        `;
+        document.body.appendChild(ghost);
+        block.classList.add('is-resizing');
+
+        let newDuration = originalDuration;
+
+        function onMouseMove(ev) {
+            // Read the latest scrollLeft every time the mouse moves
+            const currentScroll = grid.scrollLeft;
+            const mouseX = ev.clientX - gridRect.left + currentScroll - 220;
+            const hoveredCol = Math.max(0, Math.floor(mouseX / colWidth));
+            const visibleDays = Math.max(1, hoveredCol - colStart + 1);
+            newDuration = hiddenDays + visibleDays;
+            ghost.style.width = (visibleDays * colWidth) + 'px';
+
+            // Auto-scroll when the cursor nears the right edge of the calendar
+            const distFromRight = gridRect.right - ev.clientX;
+            if (distFromRight < 60 && distFromRight > 0) {
+                grid.scrollLeft += (60 - distFromRight) * 0.4;
+            }
+            // Auto-scroll when the cursor nears the left edge (to shrink)
+            const distFromLeft = ev.clientX - gridRect.left - 220;
+            if (distFromLeft < 60 && distFromLeft > 0 && grid.scrollLeft > 0) {
+                grid.scrollLeft -= (60 - distFromLeft) * 0.4;
+            }
+        }
+
+        async function onMouseUp() {
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+            ghost.remove();
+            block.classList.remove('is-resizing');
+
+            if (newDuration === originalDuration) return; // No change
+
+            try {
+                await apiCall('/api/update_task', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        block_id: sched.id,
+                        days_duration: newDuration
+                    })
+                });
+                showToast(`Duration changed to ${newDuration} day(s)`);
+                await refreshDashboard();
+            } catch (e) { }
+        }
+
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+    }
+
+    // ------------------------------------------------------------
+    // Leave / Holidays
+    // ------------------------------------------------------------
+    const ABSENCE_PLACEHOLDERS = {
+        leave: 'e.g. Annual Leave / Sick',
+        other: 'e.g. site check, pick up materials',
+        holiday: 'Cth: Idul Fitri',
+    };
+
+    function openAbsenceModal(techId, dateValue, techName) {
+        document.getElementById('absenceTechId').value = techId;
+        document.getElementById('absenceDate').value = dateValue;
+        document.getElementById('absenceDateLabel').innerText = dateValue;
+        // Option texts are set here: elements inside <option> are not reliable in every browser.
+        document.getElementById('absenceOptionLeave').textContent = `Leave / Sick (${techName})`;
+        document.getElementById('absenceOptionOther').textContent = `Other (${techName})`;
+        document.getElementById('absenceType').value = 'leave';
+        document.getElementById('absenceDuration').value = 1;
+        document.getElementById('absenceReason').value = '';
+        toggleAbsenceType();
+        new bootstrap.Modal(document.getElementById('modalAbsence')).show();
+    }
+
+    function toggleAbsenceType() {
+        const type = document.getElementById('absenceType').value;
+        document.getElementById('absenceDurationContainer').style.display = type === 'holiday' ? 'none' : 'block';
+        document.getElementById('absenceReason').placeholder = ABSENCE_PLACEHOLDERS[type] || '';
+        document.getElementById('absenceReasonRequired').style.display = type === 'other' ? 'inline' : 'none';
+    }
+
+    async function saveAbsence() {
+        const type = document.getElementById('absenceType').value;
+        const data = {
+            user_id: document.getElementById('absenceTechId').value,
+            start_date: document.getElementById('absenceDate').value,
+            days_duration: document.getElementById('absenceDuration').value,
+            reason: document.getElementById('absenceReason').value
+        };
+        data.type = type;
+        if (type === 'other' && !data.reason.trim()) {
+            showToast('Fill in the notes for Other (e.g. site check, pick up materials).', 'warning');
+            document.getElementById('absenceReason').focus();
+            return;
+        }
+        const endpoint = '/api/save_absence';
+        try {
+            await apiCall(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            bootstrap.Modal.getInstance(document.getElementById('modalAbsence')).hide();
+            const toastText = { leave: 'Leave marked', other: 'Other marked' };
+            showToast(toastText[type] || 'Public holiday added');
+            // Holiday header cells are server-rendered, so full reload only for holiday changes.
+            if (type === 'holiday') location.reload(); else await refreshDashboard();
+        } catch (e) { }
+    }
+
+    function deleteHoliday(dateVal) {
+        showConfirm('Remove the public holiday on this date?', async () => {
+            try {
+                await apiCall('/api/remove_holiday', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start_date: dateVal }) });
+                showToast('Public holiday removed');
+                location.reload();  // holiday cells in date header are server-rendered
+            } catch (e) { }
+        });
+    }
+
+    // === FULLSCREEN SCHEDULER ===
+    // Toggle fullscreen mode — the body gets a class and CSS handles the layout.
+    // The sidebar/navbar are hidden and the timeline covers the whole viewport.
+    function toggleSchedulerFullscreen() {
+        const isFs = document.body.classList.toggle('scheduler-fullscreen-mode');
+        const btn = document.getElementById('btnSchedulerFullscreen');
+        if (btn) {
+            const icon = btn.querySelector('i');
+            icon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+            btn.title = isFs ? 'Exit Fullscreen' : 'Fullscreen Scheduler';
+        }
+    }
+    // The ESC key also exits fullscreen
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.body.classList.contains('scheduler-fullscreen-mode')) {
+            toggleSchedulerFullscreen();
+        }
+    });
+
+    function generateHolidaysYear(year) {
+        showConfirm(
+            `Load the ${year} public holidays from the holidays library? Dates that already exist are skipped.`,
+            async () => {
+                try {
+                    const res = await apiCall('/api/generate_holidays_year', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ year })
+                    });
+                    showToast(`${res.added} holiday(s) added for ${year} (${res.skipped} already existed)`);
+                    location.reload();
+                } catch (e) { }
+            },
+            { title: 'Add Public Holidays', okText: 'Add', danger: false }
+        );
+    }
+
+    // ------------------------------------------------------------
+    // Backlog estimation modal
+    // ------------------------------------------------------------
+    function openBacklogEditModal(docType, docId, docNo, duration) {
+        document.getElementById('backlogDocType').value = docType;
+        document.getElementById('backlogDocId').value = docId;
+        document.getElementById('backlogDocDuration').value = duration;
+        let docTypeLabel = docType.toUpperCase();
+        if (docType === 'xprj') docTypeLabel = 'XPRJ';
+        document.getElementById('backlogModalTitle').innerText = docNo;
+        new bootstrap.Modal(document.getElementById('modalEditBacklog')).show();
+    }
+
+    async function saveBacklogEdit() {
+        try {
+            await apiCall('/api/update_doc_estimation', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    doc_type: document.getElementById('backlogDocType').value,
+                    doc_id: document.getElementById('backlogDocId').value,
+                    estimated_days: document.getElementById('backlogDocDuration').value
+                })
+            });
+            bootstrap.Modal.getInstance(document.getElementById('modalEditBacklog')).hide();
+            showToast('Estimate updated');
+            await refreshDashboard();
+        } catch (e) { }
+    }
+
+    // ------------------------------------------------------------
+    // Schedule edit modal
+    // ------------------------------------------------------------
+    function openEditModal(blockId, docType, docId, duration, docNo, estimatedDays, startDate, isCaptain, absence, reason) {
+        document.getElementById('editBlockId').value = blockId;
+        document.getElementById('editDocType').value = docType;
+        document.getElementById('editDocId').value = docId;
+        document.getElementById('editBlockDuration').value = duration;
+        document.getElementById('editStartDate').value = startDate || '';
+        document.getElementById('editIsCaptain').checked = !!isCaptain;
+
+        const durationSection = document.getElementById('editDurationSection');
+        const endDateSection = document.getElementById('editEndDateSection');
+        // Leave has no document, so it has no captain
+        document.getElementById('editCaptainSection').style.display = docType === 'leave' ? 'none' : 'block';
+
+        const reasonSection = document.getElementById('editReasonSection');
+        if (docType === 'leave') {
+            const isOther = absence === 'other';
+            document.getElementById('modalDocTitle').innerText = isOther ? '(OTHER)' : '(LEAVE)';
+            // An end date instead of a number of days
+            durationSection.style.display = 'none';
+            reasonSection.style.display = 'block';
+            document.getElementById('editReason').value = reason || '';
+            document.getElementById('editReason').placeholder = isOther ? 'e.g. site check, pick up materials' : 'e.g. Annual Leave / Sick';
+            document.getElementById('editReasonRequired').style.display = isOther ? 'inline' : 'none';
+            document.getElementById('editReason').dataset.required = isOther ? '1' : '';
+            endDateSection.style.display = 'block';
+            const endDateInput = document.getElementById('editEndDate');
+            endDateInput.value = addDays(startDate, parseInt(duration) - 1);
+            endDateInput.min = startDate;  // cannot be before the leave starts
+        } else {
+            durationSection.style.display = 'block';
+            endDateSection.style.display = 'none';
+            reasonSection.style.display = 'none';
+            let docTypeLabel = docType.toUpperCase();
+            if (docType === 'xprj') docTypeLabel = 'XPRJ';
+            document.getElementById('modalDocTitle').innerText = '(' + docTypeLabel + ' - ' + docNo + ')';
+        }
+        new bootstrap.Modal(document.getElementById('modalEditSchedule')).show();
+    }
+
+    async function saveScheduleEdit() {
+        const blockId = document.getElementById('editBlockId').value;
+        const docType = document.getElementById('editDocType').value;
+        const docId = document.getElementById('editDocId').value;
+        let newBlockDur;
+        if (docType === 'leave') {
+            const startDate = document.getElementById('editStartDate').value;
+            const endDate = document.getElementById('editEndDate').value;
+            newBlockDur = getDaysDiff(startDate, endDate) + 1;  // inclusive (same date = 1 day)
+            if (newBlockDur < 1) {
+                showToast('The end date cannot be before the start date', 'warning');
+                return;
+            }
+        } else {
+            newBlockDur = document.getElementById('editBlockDuration').value;
+        }
+        const payload = {
+            block_id: blockId,
+            days_duration: newBlockDur
+        };
+        if (docType === 'leave') {
+            const reasonInput = document.getElementById('editReason');
+            if (reasonInput.dataset.required && !reasonInput.value.trim()) {
+                showToast('Fill in the notes for Other (e.g. site check, pick up materials).', 'warning');
+                reasonInput.focus();
+                return;
+            }
+            payload.reason = reasonInput.value;
+        } else {
+            payload.is_captain = document.getElementById('editIsCaptain').checked;
+        }
+        try {
+            await apiCall('/api/update_task', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (false) { // docType !== 'leave' (disabled per user request)
+                await apiCall('/api/update_doc_estimation', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        doc_type: docType, doc_id: docId,
+                        estimated_days: document.getElementById('editDocDuration').value
+                    })
+                });
+            }
+            bootstrap.Modal.getInstance(document.getElementById('modalEditSchedule')).hide();
+            showToast('Schedule updated');
+            await refreshDashboard();
+        } catch (e) { }
+    }
+
+    function deleteSchedule() {
+        const blockId = document.getElementById('editBlockId').value;
+        showConfirm('Delete this schedule? (The document goes back to the open queue)', async () => {
+            try {
+                await apiCall('/api/remove_task', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ block_id: blockId })
+                });
+                bootstrap.Modal.getInstance(document.getElementById('modalEditSchedule')).hide();
+                showToast('Schedule deleted');
+                await refreshDashboard();
+            } catch (e) { }
+        });
+    }
+</script>
+
+<script>
+    // Scroll the timeline sideways by clicking and dragging
+    document.addEventListener("DOMContentLoaded", function () {
+        const timeline = document.getElementById('timeline-scroll-area');
+        let isDown = false;
+        let startX;
+        let scrollLeft;
+
+        if (timeline) {
+            timeline.addEventListener('mousedown', (e) => {
+                // Do not start scrolling when the user clicks a schedule block (so it does not clash with drag-and-drop)
+                if (e.target.closest('.timeline-block')) return;
+
+                if (e.button === 1 || e.button === 0) { // Middle click (1) or a normal left click (0)
+                    isDown = true;
+                    timeline.style.cursor = 'grabbing';
+                    startX = e.pageX - timeline.offsetLeft;
+                    scrollLeft = timeline.scrollLeft;
+                }
+            });
+            timeline.addEventListener('mouseleave', () => {
+                isDown = false;
+                timeline.style.cursor = 'default';
+            });
+            timeline.addEventListener('mouseup', () => {
+                isDown = false;
+                timeline.style.cursor = 'default';
+            });
+            timeline.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - timeline.offsetLeft;
+                const walk = (x - startX) * 1.5; // 1.5 is the sensitivity; raise it if scrolling feels slow
+                timeline.scrollLeft = scrollLeft - walk;
+            });
+        }
+    });
+</script>
+
+<!-- AUTO-SUGGEST MODAL -->
+<div class="modal fade clean-modal" id="modalAutoSuggest" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-robot" style="color: #8b5cf6;"></i> Auto-Suggest Schedule
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="background: #fafafa; padding: 24px;">
+                <div class="mb-4">
+                    <label class="form-label text-muted"
+                        style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Start From Date</label>
+                    <input type="date" id="asStartDate" class="form-control-clean"
+                        style="width: 200px; background: white;" value="{{ suggest_start_date }}">
+                </div>
+
+                <label class="form-label text-muted"
+                    style="font-size: 12px; font-weight: 600; text-transform: uppercase;">Choose Documents from
+                    the Backlog</label>
+                <div class="clean-card"
+                    style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
+                    <div style="overflow-y: auto; max-height: 400px;">
+                        <table class="table-clean w-100"
+                            style="margin: 0; border-collapse: separate; border-spacing: 0;">
+                            <thead style="background: #f8fafc;">
+                                <tr>
+                                    <th
+                                        style="position: sticky; top: 0; z-index: 10; background: #f8fafc; border-bottom: 1px solid #e2e8f0; width: 60px; text-align: center; padding: 16px;">
+                                        <input type="checkbox" id="asSelectAll" class="form-check-input"
+                                            onchange="toggleAllAs()">
+                                    </th>
+                                    <th
+                                        style="position: sticky; top: 0; z-index: 10; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 16px; font-size: 12px; font-weight: 700; color: #475569;">
+                                        PRIORITY</th>
+                                    <th
+                                        style="position: sticky; top: 0; z-index: 10; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 16px; font-size: 12px; font-weight: 700; color: #475569;">
+                                        DOCUMENT NUMBER</th>
+                                    <th
+                                        style="position: sticky; top: 0; z-index: 10; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 16px; font-size: 12px; font-weight: 700; color: #475569;">
+                                        CLIENT</th>
+                                    <th
+                                        style="position: sticky; top: 0; z-index: 10; background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 16px; font-size: 12px; font-weight: 700; color: #475569;">
+                                        ESTIMATED DAYS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="asBacklogBody">
+                                <!-- Injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 24px; display: flex; justify-content: space-between; align-items: center; background: white; border-top: 1px solid #f1f5f9;">
+                <div id="asStatusText" class="text-muted" style="font-size: 14px; font-weight: 500;"></div>
+                <div style="display: flex; gap: 12px;">
+                    <button type="button" class="btn"
+                        style="background: #f1f5f9; color: #64748b; font-weight: 600; border-radius: 20px; padding: 8px 24px;"
+                        data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn" id="btnAsRun"
+                        style="background: #0071e3; color: white; font-weight: 600; border-radius: 20px; padding: 8px 24px;"
+                        onclick="runAutoSuggest()">Run Engine</button>
+                    <button type="button" class="btn" id="btnAsApply"
+                        style="background: #10b981; color: white; font-weight: 600; border-radius: 20px; padding: 8px 24px; display: none;"
+                        onclick="applyAutoSuggest()">Apply Selected</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let asCurrentResults = [];
+
+    function openAutoSuggestModal() {
+        const tbody = document.getElementById('asBacklogBody');
+        tbody.innerHTML = '';
+
+        let hasData = false;
+        initialBacklog.forEach(doc => {
+            hasData = true;
+            const tr = document.createElement('tr');
+            tr.style.borderBottom = '1px solid #f1f5f9';
+
+            let badgeHtml = '';
+            if (doc.urgency === 'urgent') {
+                badgeHtml = '<span class="badge" style="background: #fee2e2; color: #dc2626; border-radius: 20px; padding: 6px 12px; font-weight: 600;"><i class="fa-solid fa-bolt me-1"></i> Urgent</span>';
+            } else {
+                badgeHtml = '<span class="badge" style="background: #f1f5f9; color: #64748b; border-radius: 20px; padding: 6px 12px; font-weight: 600;">Normal</span>';
+            }
+
+            tr.innerHTML = `
+                    <td style="text-align: center; padding: 16px;"><input type="checkbox" class="form-check-input as-item-check" value="${doc.doc_type}_${doc.id}"></td>
+                    <td style="padding: 16px;">${badgeHtml}</td>
+                    <td style="padding: 16px; font-weight: 600; color: #1d1d1f;">${escapeHtml(doc.doc_no)}</td>
+                    <td style="padding: 16px; color: #475569;">${escapeHtml(doc.client_name || '-')}</td>
+                    <td style="padding: 16px; color: #475569;">${doc.estimated_days} Days</td>
+                `;
+            tbody.appendChild(tr);
+        });
+
+        if (!hasData) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="padding: 32px; color: #86868b; font-weight: 500;">No documents in the Backlog</td></tr>`;
+        }
+
+        document.getElementById('btnAsRun').style.display = 'inline-block';
+        document.getElementById('btnAsRun').innerHTML = 'Run Engine';
+        document.getElementById('btnAsRun').disabled = false;
+        document.getElementById('btnAsApply').style.display = 'none';
+        document.getElementById('asStatusText').innerHTML = '';
+        document.getElementById('asSelectAll').checked = false;
+
+        new bootstrap.Modal(document.getElementById('modalAutoSuggest')).show();
+    }
+
+    function toggleAllAs() {
+        const isChecked = document.getElementById('asSelectAll').checked;
+        document.querySelectorAll('.as-item-check').forEach(cb => cb.checked = isChecked);
+    }
+
+    async function runAutoSuggest() {
+        const checked = Array.from(document.querySelectorAll('.as-item-check:checked')).map(cb => {
+            const [type, id] = cb.value.split('_');
+            return { doc_type: type, id: parseInt(id) };
+        });
+
+        if (checked.length === 0) {
+            showToast('Choose at least one document!', 'warning');
+            return;
+        }
+
+        const startDate = document.getElementById('asStartDate').value;
+        const btnRun = document.getElementById('btnAsRun');
+        const statusText = document.getElementById('asStatusText');
+
+        btnRun.disabled = true;
+        btnRun.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Processing...';
+        statusText.innerHTML = '<span style="color: #0071e3;"><i class="fa-solid fa-cog fa-spin me-1"></i> The engine is working out the best combination...</span>';
+
+        try {
+            const res = await fetch('/scheduling/api/suggest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ start_date: startDate, documents: checked })
+            });
+
+            const data = await res.json();
+            if (!res.ok || data.status === 'error') throw new Error(data.message || 'Error running engine');
+
+            asCurrentResults = data.results || [];
+            const failed = data.unscheduled || [];
+            if (asCurrentResults.length === 0 && failed.length === 0) {
+                statusText.innerHTML = '<span class="text-danger"><i class="fa-solid fa-circle-xmark me-1"></i> No schedule suggestions were found (technicians are fully booked / constraints cannot be met).</span>';
+                btnRun.innerHTML = 'Run Engine';
+                btnRun.disabled = false;
+                return;
+            }
+
+            let html = '';
+            asCurrentResults.forEach((res, idx) => {
+                let techNames = res.team.map(t => t.name).join(', ');
+                const continuation = res.is_continuation
+                    ? ' <span class="badge" style="background: #e0f2fe; color: #0369a1; border-radius: 20px; padding: 3px 8px; font-size: 11px;">Continuation</span>'
+                    : '';
+                const notes = (res.score_notes || []).map(n => `<div>• ${escapeHtml(n)}</div>`).join('');
+                html += `
+                <tr style="border-bottom: 1px solid #f1f5f9; background: #f0fdf4;">
+                    <td style="text-align: center; padding: 16px;"><input type="checkbox" class="form-check-input as-apply-check" value="${idx}" checked></td>
+                    <td style="padding: 16px;"><span class="badge" style="background: #10b981; color: white; border-radius: 20px; padding: 6px 12px;"><i class="fa-solid fa-check me-1"></i> Success</span></td>
+                    <td style="padding: 16px; font-weight: 600; color: #1d1d1f;">${escapeHtml(res.doc_no)}${continuation}</td>
+                    <td style="padding: 16px; color: #475569;">Team: <b style="color: #166534;">${escapeHtml(techNames)}</b>
+                        <div style="font-size: 12px; color: #64748b; margin-top: 4px;">${notes}</div></td>
+                    <td style="padding: 16px; color: #166534; font-weight: 600;"><i class="fa-regular fa-calendar-check me-1"></i> ${res.start_date}
+                        <div style="font-size: 12px; color: #64748b; font-weight: 500;">${res.work_dates.length} day(s)</div></td>
+                </tr>`;
+            });
+
+            failed.forEach(item => {
+                html += `
+                <tr style="border-bottom: 1px solid #f1f5f9; background: #fef2f2;">
+                    <td style="text-align: center; padding: 16px;">-</td>
+                    <td style="padding: 16px;"><span class="badge" style="background: #dc2626; color: white; border-radius: 20px; padding: 6px 12px;"><i class="fa-solid fa-xmark me-1"></i> Failed</span></td>
+                    <td style="padding: 16px; font-weight: 600; color: #1d1d1f;">${escapeHtml(item.doc_no)}</td>
+                    <td colspan="2" style="padding: 16px; color: #991b1b; font-size: 13px;">${escapeHtml(item.reason)}</td>
+                </tr>`;
+            });
+
+            document.getElementById('asBacklogBody').innerHTML = html;
+            btnRun.style.display = 'none';
+            document.getElementById('btnAsApply').style.display = asCurrentResults.length ? 'inline-block' : 'none';
+            statusText.innerHTML = '<span style="color: #10b981; font-weight: 600;"><i class="fa-solid fa-check-circle me-1"></i> Calculation complete.</span>';
+
+        } catch (err) {
+            statusText.innerHTML = `<span class="text-danger"><i class="fa-solid fa-circle-xmark me-1"></i> ${err.message}</span>`;
+            btnRun.innerHTML = 'Run Engine';
+            btnRun.disabled = false;
+        }
+    }
+
+    async function applyAutoSuggest() {
+        const btnApply = document.getElementById('btnAsApply');
+        btnApply.disabled = true;
+        btnApply.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Applying...';
+
+        const checks = document.querySelectorAll('.as-apply-check:checked');
+        for (let cb of checks) {
+            const idx = cb.value;
+            const suggestion = asCurrentResults[idx];
+
+            for (let tech of suggestion.team) {
+                try {
+                    await apiCall('/api/assign_task', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            user_id: tech.user_id,
+                            doc_id: suggestion.project_id,
+                            doc_no: suggestion.doc_no,
+                            start_date: suggestion.start_date,
+                            days_duration: suggestion.work_dates.length,
+                            doc_type: suggestion.doc_type
+                        })
+                    });
+                } catch (e) {
+                    console.error("Apply failed for", tech.name, suggestion.doc_no);
+                }
+            }
+        }
+
+        bootstrap.Modal.getInstance(document.getElementById('modalAutoSuggest')).hide();
+        window.location.reload();
+    }
+</script>
+{% endblock %}

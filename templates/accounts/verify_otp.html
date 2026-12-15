@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTP Verification - DocTask</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #2a384d);
+            overflow: hidden;
+        }
+
+        .bg-shape { position: absolute; border-radius: 50%; filter: blur(60px); z-index: 0; }
+        .bg-shape-1 { width: 400px; height: 400px; background: rgba(255,255,255,0.2); top: -100px; left: -100px; }
+        .bg-shape-2 { width: 500px; height: 500px; background: rgba(59, 130, 246, 0.4); bottom: -150px; right: -100px; }
+
+        .glass-card {
+            position: relative; z-index: 1;
+            width: 460px; max-width: 92%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 24px; box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+            padding: 50px;
+            color: white;
+        }
+
+        .page-icon {
+            width: 64px; height: 64px; border-radius: 16px;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; margin-bottom: 24px;
+        }
+
+        .glass-card h2 { margin: 0 0 4px 0; font-size: 26px; font-weight: 700; }
+        .glass-card .subtitle { color: rgba(255,255,255,0.7); font-size: 14px; margin: 0 0 8px 0; line-height: 1.5; }
+
+        .email-badge {
+            display: inline-block; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px; padding: 6px 12px; font-family: monospace; font-size: 13px;
+            color: rgba(255,255,255,0.9); margin-bottom: 24px;
+        }
+
+        /* Timer */
+        .timer-container {
+            text-align: center; margin-bottom: 24px;
+        }
+        .timer-display {
+            font-size: 32px; font-weight: 800; font-family: 'Courier New', monospace;
+            color: #ffffff; letter-spacing: 2px;
+        }
+        .timer-display.expired { color: #f87171; }
+        .timer-label {
+            font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 4px;
+        }
+
+        .alert {
+            padding: 12px 16px; border-radius: 10px; margin-bottom: 20px;
+            font-size: 13px; display: flex; align-items: center; gap: 10px;
+            backdrop-filter: blur(10px);
+        }
+        .alert-danger {
+            background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.3); color: #fca5a5;
+        }
+        .alert-success {
+            background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.3); color: #86efac;
+        }
+        .alert-warning {
+            background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); color: #fcd34d;
+        }
+
+        /* OTP Input — 6 individual digit boxes */
+        .otp-input-group {
+            display: flex; gap: 10px; justify-content: center; margin-bottom: 24px;
+        }
+        .otp-digit {
+            width: 50px; height: 58px; text-align: center;
+            font-size: 24px; font-weight: 700; font-family: 'Courier New', monospace;
+            background: rgba(255, 255, 255, 0.85); border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px; color: #1e293b; outline: none; transition: 0.3s;
+        }
+        .otp-digit:focus {
+            background: #ffffff; border-color: #60a5fa;
+            box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.3);
+        }
+        .otp-digit.filled { border-color: rgba(74, 222, 128, 0.6); }
+
+        /* Hidden real input for form submission */
+        .otp-hidden { position: absolute; opacity: 0; pointer-events: none; }
+
+        .btn-submit {
+            width: 100%; padding: 14px; margin-top: 0;
+            background: #3b364c; color: white;
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s ease;
+        }
+        .btn-submit:hover {
+            background: #4a4563; transform: translateY(-2px);
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.4); border-color: #60a5fa;
+        }
+        .btn-submit:disabled {
+            opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none;
+        }
+
+        .resend-section {
+            text-align: center; margin-top: 20px; font-size: 13px; color: rgba(255,255,255,0.6);
+        }
+        .resend-btn {
+            background: none; border: none; color: #60a5fa; font-size: 13px;
+            font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0;
+            transition: 0.2s;
+        }
+        .resend-btn:hover { color: #93c5fd; }
+        .resend-btn:disabled { color: rgba(255,255,255,0.3); cursor: not-allowed; text-decoration: none; }
+
+        .back-link {
+            display: block; text-align: center; margin-top: 16px;
+            color: rgba(255,255,255,0.6); font-size: 13px; text-decoration: none; transition: 0.2s;
+        }
+        .back-link:hover { color: rgba(255,255,255,0.9); }
+
+        @media (max-width: 768px) {
+            .glass-card { padding: 32px 24px; }
+            .otp-digit { width: 42px; height: 50px; font-size: 20px; }
+            .otp-input-group { gap: 6px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-shape bg-shape-1"></div>
+    <div class="bg-shape bg-shape-2"></div>
+
+    <div class="glass-card">
+        <div class="page-icon">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h2>OTP Verification</h2>
+        <p class="subtitle">Enter the 6-digit code sent to:</p>
+        <div class="email-badge">{{ masked_email }}</div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fa-solid {% if category == 'success' %}fa-check-circle{% elif category == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-exclamation{% endif %}"></i>
+                        <div>{{ message }}</div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Timer countdown -->
+        <div class="timer-container">
+            <div class="timer-display" id="otpTimer">--:--</div>
+            <div class="timer-label">Time remaining</div>
+        </div>
+
+        <form method="POST" id="otpForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <!-- 6 individual digit boxes -->
+            <div class="otp-input-group">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="0" autofocus>
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="1">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="2">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="3">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="4">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="5">
+            </div>
+            <!-- Hidden input that actually submits the combined OTP -->
+            <input type="hidden" name="otp" id="otpHidden">
+
+            <button type="submit" class="btn-submit" id="verifyBtn">
+                <i class="fa-solid fa-check-circle" style="margin-right: 8px;"></i>Verify
+            </button>
+        </form>
+
+        <!-- Resend OTP -->
+        <div class="resend-section">
+            Didn't receive the code?
+            <form method="POST" action="{{ url_for('auth.resend_otp') }}" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="resend-btn" id="resendBtn">Resend</button>
+            </form>
+        </div>
+
+        <a href="{{ url_for('auth.forgot_password') }}" class="back-link">
+            <i class="fa-solid fa-arrow-left" style="margin-right: 6px;"></i>Change email
+        </a>
+    </div>
+
+    <script>
+    (function() {
+        // ==========================================
+        // OTP DIGIT INPUT BEHAVIOR
+        // ==========================================
+        const digits = document.querySelectorAll('.otp-digit');
+        const hiddenInput = document.getElementById('otpHidden');
+        const form = document.getElementById('otpForm');
+
+        function updateHidden() {
+            let val = '';
+            digits.forEach(d => { val += d.value; });
+            hiddenInput.value = val;
+        }
+
+        digits.forEach((input, idx) => {
+            input.addEventListener('input', function(e) {
+                // Digits only
+                this.value = this.value.replace(/[^0-9]/g, '');
+                if (this.value && idx < digits.length - 1) {
+                    digits[idx + 1].focus();
+                }
+                this.classList.toggle('filled', this.value !== '');
+                updateHidden();
+
+                // Auto-submit once all 6 digits are filled in
+                if (hiddenInput.value.length === 6) {
+                    form.submit();
+                }
+            });
+
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' && !this.value && idx > 0) {
+                    digits[idx - 1].focus();
+                    digits[idx - 1].value = '';
+                    digits[idx - 1].classList.remove('filled');
+                    updateHidden();
+                }
+            });
+
+            // Handle paste (e.g. "482931" pasted from the email)
+            input.addEventListener('paste', function(e) {
+                e.preventDefault();
+                const pasted = (e.clipboardData.getData('text') || '').replace(/[^0-9]/g, '').slice(0, 6);
+                for (let i = 0; i < pasted.length && i < digits.length; i++) {
+                    digits[i].value = pasted[i];
+                    digits[i].classList.add('filled');
+                }
+                updateHidden();
+                if (pasted.length >= 6) {
+                    digits[5].focus();
+                    form.submit();
+                } else if (pasted.length > 0) {
+                    digits[Math.min(pasted.length, 5)].focus();
+                }
+            });
+        });
+
+        // ==========================================
+        // COUNTDOWN TIMER
+        // ==========================================
+        let remaining = {{ remaining_seconds }};
+        const timerEl = document.getElementById('otpTimer');
+        const verifyBtn = document.getElementById('verifyBtn');
+
+        function formatTime(s) {
+            const m = Math.floor(s / 60);
+            const sec = s % 60;
+            return m.toString().padStart(2, '0') + ':' + sec.toString().padStart(2, '0');
+        }
+
+        function updateTimer() {
+            if (remaining <= 0) {
+                timerEl.textContent = '00:00';
+                timerEl.classList.add('expired');
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = 'OTP Kedaluwarsa';
+                return;
+            }
+            timerEl.textContent = formatTime(remaining);
+            remaining--;
+            setTimeout(updateTimer, 1000);
+        }
+
+        updateTimer();
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+{% extends "technician/technician_base.html" %}
+{% block page_title %}Settings — DocTask{% endblock %}
+
+{% block tech_extra_styles %}
+/* ============================================
+SETTINGS TAB
+============================================ */
+.settings-profile-card {
+background: linear-gradient(145deg, #0f172a, #1e293b);
+border-radius: 24px;
+padding: 32px 24px;
+margin-bottom: 16px;
+text-align: center;
+box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+}
+
+.settings-avatar {
+width: 72px;
+height: 72px;
+border-radius: 50%;
+background: linear-gradient(135deg, var(--tech-primary) 0%, #00c6ff 100%);
+color: #ffffff;
+font-size: 26px;
+font-weight: 800;
+display: flex;
+align-items: center;
+justify-content: center;
+margin: 0 auto 16px;
+box-shadow: 0 4px 20px rgba(0,113,227,0.4);
+letter-spacing: -1px;
+}
+
+.settings-name {
+font-size: 22px;
+font-weight: 800;
+color: #ffffff;
+letter-spacing: -0.4px;
+margin-bottom: 4px;
+}
+
+.settings-email {
+font-size: 13px;
+color: rgba(255,255,255,0.45);
+}
+
+/* Info rows */
+.settings-info-card {
+background: #ffffff;
+border-radius: 20px;
+border: 1px solid var(--tech-border);
+overflow: hidden;
+margin-bottom: 16px;
+box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+
+.settings-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: 16px 20px;
+border-bottom: 1px solid #f5f5f7;
+gap: 12px;
+}
+.settings-row:last-child { border-bottom: none; }
+
+.settings-row-label {
+display: flex;
+align-items: center;
+gap: 12px;
+font-size: 14px;
+font-weight: 600;
+color: var(--tech-text);
+}
+.settings-row-icon {
+width: 34px;
+height: 34px;
+border-radius: 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 15px;
+flex-shrink: 0;
+}
+.settings-row-value {
+font-size: 13px;
+color: var(--tech-muted);
+font-weight: 500;
+}
+
+/* Logout section */
+.settings-logout-card {
+background: #ffffff;
+border-radius: 20px;
+border: 1px solid #fca5a5;
+overflow: hidden;
+box-shadow: 0 2px 12px rgba(239,68,68,0.06);
+margin-bottom: 32px;
+}
+.settings-logout-btn {
+display: flex;
+align-items: center;
+gap: 12px;
+padding: 18px 20px;
+text-decoration: none;
+color: var(--tech-danger);
+font-size: 15px;
+font-weight: 700;
+transition: background 0.15s ease;
+width: 100%;
+}
+.settings-logout-btn:hover { background: #fef2f2; color: var(--tech-danger); }
+.settings-logout-icon {
+width: 36px;
+height: 36px;
+background: #fef2f2;
+border-radius: 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 16px;
+flex-shrink: 0;
+}
+
+.settings-version {
+text-align: center;
+font-size: 12px;
+color: var(--tech-muted);
+padding-bottom: 8px;
+}
+
+/* Change password */
+.settings-row-button {
+width: 100%;
+background: none;
+border: none;
+font-family: inherit;
+text-align: left;
+cursor: pointer;
+}
+.settings-row-button:hover { background: #fafafa; }
+.password-sheet-title { font-size: 17px; font-weight: 800; color: var(--tech-text); margin: 0 0 14px; }
+.password-sheet-error {
+background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5;
+border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+}
+/* The spacing sits on this wrapper, not on the input: the eye button is centred on the
+   input's own box, so a margin on the input would push the eye down. */
+.password-field { margin-bottom: 12px; }
+.password-sheet-actions { display: flex; gap: 8px; margin-top: 4px; }
+.password-sheet-actions .tech-btn { flex: 1; padding: 13px 0; }
+{% endblock %}
+
+{% block tech_content %}
+<!-- PROFILE CARD -->
+<div class="settings-profile-card">
+    <div class="settings-avatar">
+        {% if user and user.name %}
+        {% set parts = user.name.split() %}
+        {% if parts|length >= 2 %}
+        {{ parts[0][0].upper() }}{{ parts[-1][0].upper() }}
+        {% else %}
+        {{ user.name[0].upper() }}
+        {% endif %}
+        {% else %}
+        T
+        {% endif %}
+    </div>
+
+    <div class="settings-name">{{ user.name if user else session.get('user_name', 'Technician') }}</div>
+
+    <div class="settings-email">{{ user.email if user else '' }}</div>
+</div>
+
+<!-- ACCOUNT INFO -->
+<div class="settings-info-card">
+    <div class="settings-row">
+        <div class="settings-row-label">
+            <div class="settings-row-icon" style="background: #eff6ff; color: var(--tech-primary);">
+                <i class="fa-solid fa-user"></i>
+            </div>
+            Full Name
+        </div>
+        <span class="settings-row-value">{{ user.name if user else '–' }}</span>
+    </div>
+
+    <div class="settings-row">
+        <div class="settings-row-label">
+            <div class="settings-row-icon" style="background: #f5f3ff; color: #7c3aed;">
+                <i class="fa-solid fa-at"></i>
+            </div>
+            Username
+        </div>
+        <span class="settings-row-value">{{ (user.username if user else None) or '–' }}</span>
+    </div>
+
+    <div class="settings-row">
+        <div class="settings-row-label">
+            <div class="settings-row-icon" style="background: #f0fdf4; color: var(--tech-success);">
+                <i class="fa-solid fa-envelope"></i>
+            </div>
+            Account Email
+        </div>
+        <span class="settings-row-value">{{ user.email if user else '–' }}</span>
+    </div>
+</div>
+
+<!-- CHANGE PASSWORD -->
+<div class="settings-info-card">
+    <button type="button" class="settings-row settings-row-button" onclick="openPasswordSheet()">
+        <div class="settings-row-label">
+            <div class="settings-row-icon" style="background: #fffbeb; color: var(--tech-warning);">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            Change Password
+        </div>
+    </button>
+</div>
+
+<div class="tech-overlay" id="passwordSheet" hidden onclick="if (event.target === this) closePasswordSheet()">
+    <form class="tech-sheet password-sheet" method="POST" action="{{ url_for('auth.change_password') }}" data-change-password>
+        <h3 class="password-sheet-title">Change Password</h3>
+        <div class="password-sheet-error" data-error hidden></div>
+        <div class="password-field">
+            <label class="tech-label" for="pwOld">Current Password</label>
+            <input type="password" id="pwOld" name="old_password" class="tech-input" required autocomplete="current-password">
+        </div>
+        <div class="password-field">
+            <label class="tech-label" for="pwNew">New Password</label>
+            <input type="password" id="pwNew" name="new_password" class="tech-input" required minlength="8"
+                autocomplete="new-password" placeholder="At least 8 characters">
+        </div>
+        <div class="password-field">
+            <label class="tech-label" for="pwConfirm">Confirm New Password</label>
+            <input type="password" id="pwConfirm" name="confirm_password" class="tech-input" required minlength="8"
+                autocomplete="new-password">
+        </div>
+        <div class="password-sheet-actions">
+            <button type="button" class="tech-btn tech-btn-ghost" onclick="closePasswordSheet()">Cancel</button>
+            <button type="submit" class="tech-btn tech-btn-primary">Save</button>
+        </div>
+    </form>
+</div>
+
+<!-- LOGOUT -->
+<div class="settings-logout-card">
+    <a href="{{ url_for('auth.logout') }}" class="settings-logout-btn">
+        <div class="settings-logout-icon">
+            <i class="fa-solid fa-right-from-bracket"></i>
+        </div>
+        Log Out
+    </a>
+</div>
+
+<div class="settings-version">DocTask · 2026</div>
+{% endblock %}
+
+{% block tech_scripts %}
+<script>
+    function openPasswordSheet() {
+        var sheet = document.getElementById('passwordSheet');
+        var form = sheet.querySelector('form');
+        form.reset();
+        form.querySelector('[data-error]').hidden = true;
+        sheet.hidden = false;
+        form.querySelector('input[name="old_password"]').focus();
+    }
+
+    function closePasswordSheet() {
+        document.getElementById('passwordSheet').hidden = true;
+    }
+</script>
+{% endblock %}

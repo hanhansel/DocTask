@@ -1,0 +1,656 @@
+{% extends "base.html" %}
+
+{% block page_title %}System Settings{% endblock %}
+
+{% block content %}
+<style>
+    .apple-card {
+        background: #ffffff;
+        border-radius: 20px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 16px rgba(0, 0, 0, 0.03);
+        padding: 32px;
+        transition: all 0.2s ease;
+    }
+
+    .apple-input {
+        border-radius: 12px !important;
+        border: 1.5px solid #e2e8f0 !important;
+        padding: 10px 16px !important;
+        font-size: 14px !important;
+        background: #f8fafc !important;
+        transition: all 0.2s ease !important;
+    }
+
+    .apple-input:focus {
+        background: #ffffff !important;
+        border-color: #0071e3 !important;
+        box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12) !important;
+    }
+
+    .apple-select {
+        border-radius: 12px !important;
+        border: 1.5px solid #e2e8f0 !important;
+        padding: 10px 16px !important;
+        font-size: 13.5px !important;
+        background-color: #f8fafc !important;
+        font-weight: 500 !important;
+        transition: all 0.2s ease !important;
+    }
+
+    .apple-select:focus {
+        background-color: #ffffff !important;
+        border-color: #0071e3 !important;
+        box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12) !important;
+    }
+
+    .token-chip {
+        display: inline-flex;
+        align-items: center;
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: default;
+        transition: all 0.15s ease;
+    }
+
+    .token-chip:hover {
+        background: #e2e8f0;
+        color: #1e293b;
+    }
+
+    .preview-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .preview-pill-svc {
+        background: #e0f2fe;
+        color: #0284c7;
+    }
+
+    .preview-pill-xprj {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .preview-pill-prj {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .btn-apple-primary {
+        background: #0071e3 !important;
+        color: #ffffff !important;
+        border: none !important;
+        border-radius: 980px !important;
+        padding: 10px 28px !important;
+        font-weight: 600 !important;
+        font-size: 14px !important;
+        box-shadow: 0 4px 14px rgba(0, 113, 227, 0.25) !important;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+
+    .btn-apple-primary:hover {
+        background: #005bb5 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(0, 113, 227, 0.35) !important;
+    }
+
+    .btn-apple-primary:active {
+        transform: scale(0.98);
+    }
+
+    /* Print template cards: upload / download / preview per document type. */
+    .tpl-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 14px 16px;
+        height: 100%;
+    }
+
+    .tpl-icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #334155;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tpl-icon-btn:hover {
+        background: #e0f2fe;
+        color: #0071e3;
+    }
+
+    .tpl-preview-frame {
+        width: 100%;
+        height: 75vh;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #f1f5f9;
+    }
+</style>
+
+<div class="page-container-clean container-fluid">
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="page-title-clean">System Settings</h1>
+        </div>
+        <button type="button" class="btn btn-outline-danger" style="border-radius: 20px; font-weight: 600;"
+            data-bs-toggle="modal" data-bs-target="#resetDefaultsModal">
+            <i class="fa-solid fa-rotate-left me-1"></i> Reset to Defaults
+        </button>
+    </div>
+
+    <!-- MAIN SETTINGS FORM CARD -->
+    <form method="POST" action="{{ url_for('system.update_settings') }}" enctype="multipart/form-data">
+        <div class="apple-card">
+            <!-- SECTION HEADER & TOKENS -->
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 pb-3 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <div
+                        style="width: 36px; height: 36px; border-radius: 10px; background: rgba(0, 113, 227, 0.1); display: flex; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-receipt text-primary" style="font-size: 16px;"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark" style="font-size: 16px;">Document Number Format</h5>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <span class="token-chip">{NO}</span>
+                    <span class="token-chip">{MM}</span>
+                    <span class="token-chip">{ROMAN_MM}</span>
+                    <span class="token-chip">{YY}</span>
+                    <span class="token-chip">{YYYY}</span>
+                </div>
+            </div>
+
+            <!-- FORMAT INPUTS (SVC, XPRJ, PRJ, HO) -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-6 col-xl-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-dark mb-0">SVC Format</label>
+                        <span class="badge bg-primary-lt px-2 py-0" style="font-size: 10px;">SVC</span>
+                    </div>
+                    <input type="text" name="svc_format" id="svc_format" class="form-control apple-input font-monospace"
+                        value="{{ settings.get('svc_format', '{NO}/{MM}/SVC/{YY}') }}"
+                        placeholder="{NO}/{MM}/SVC/{YY}" oninput="updateLivePreview()">
+                    <div class="mt-2">
+                        <span id="preview_svc" class="preview-pill preview-pill-svc">001/08/SVC/26</span>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-dark mb-0">XPRJ Format</label>
+                        <span class="badge bg-warning-lt text-warning px-2 py-0" style="font-size: 10px;">XPRJ</span>
+                    </div>
+                    <input type="text" name="xprj_format" id="xprj_format"
+                        class="form-control apple-input font-monospace"
+                        value="{{ settings.get('xprj_format', '{NO}/{MM}/XPRJ/{YY}') }}"
+                        placeholder="{NO}/{MM}/XPRJ/{YY}" oninput="updateLivePreview()">
+                    <div class="mt-2">
+                        <span id="preview_xprj" class="preview-pill preview-pill-xprj">001/08/XPRJ/26</span>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-dark mb-0">PRJ Format</label>
+                        <span class="badge bg-success-lt text-success px-2 py-0" style="font-size: 10px;">PRJ</span>
+                    </div>
+                    <input type="text" name="prj_format" id="prj_format" class="form-control apple-input font-monospace"
+                        value="{{ settings.get('prj_format', '{NO}/PRJ/{YY}') }}" placeholder="{NO}/PRJ/{YY}"
+                        oninput="updateLivePreview()">
+                    <div class="mt-2">
+                        <span id="preview_prj" class="preview-pill preview-pill-prj">001/PRJ/26</span>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-xl-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-dark mb-0">HO Format</label>
+                        <span class="badge bg-secondary-lt text-secondary px-2 py-0" style="font-size: 10px;">HO</span>
+                    </div>
+                    <input type="text" name="ho_format" id="ho_format" class="form-control apple-input font-monospace"
+                        value="{{ settings.get('ho_format', '{NO}/HO/{YY}') }}" placeholder="{NO}/HO/{YY}"
+                        oninput="updateLivePreview()">
+                    <div class="mt-2">
+                        <span id="preview_ho" class="preview-pill preview-pill-prj">001/HO/26</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RULES SECTION (PADDING & RESET) -->
+            <div class="p-3 bg-light rounded-3 mb-4" style="border: 1px solid #e2e8f0;">
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-dark mb-1">Sequence Number Digits</label>
+                        <select name="doc_no_padding" id="doc_no_padding" class="form-select apple-select"
+                            onchange="updateLivePreview()">
+                            <option value="3" {% if settings.get('doc_no_padding')=='3' %}selected{% endif %}>3 Digit
+                                (001, 002, ...)</option>
+                            <option value="4" {% if settings.get('doc_no_padding')=='4' %}selected{% endif %}>4 Digit
+                                (0001, 0002, ...)</option>
+                            <option value="5" {% if settings.get('doc_no_padding')=='5' %}selected{% endif %}>5 Digit
+                                (00001, 00002, ...)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-dark mb-1">Sequence Number Reset</label>
+                        <select name="doc_no_reset_period" class="form-select apple-select">
+                            <option value="Monthly" {% if settings.get('doc_no_reset_period')=='Monthly' %}selected{%
+                                endif %}>Start of Every Month</option>
+                            <option value="Yearly" {% if settings.get('doc_no_reset_period')=='Yearly' %}selected{%
+                                endif %}>Start of Every Year</option>
+                            <option value="Never" {% if settings.get('doc_no_reset_period')=='Never' %}selected{% endif
+                                %}>Never</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: UPLOAD DIRECTORY & FILE NAMING SETTINGS -->
+            <div class="d-flex justify-content-between align-items-center mt-5 mb-4 flex-wrap gap-2 pb-3 border-bottom border-top pt-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-folder-tree text-success" style="font-size: 16px;"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark" style="font-size: 16px;">Upload Folder Structure & File Naming</h5>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <span class="token-chip">{YYYY}</span>
+                    <span class="token-chip">{MM}</span>
+                    <span class="token-chip">{DD}</span>
+                    <span class="token-chip">{DOC_TYPE}</span>
+                    <span class="token-chip">{DOC_NO}</span>
+                    <span class="token-chip">{CLIENT_NAME}</span>
+                    <span class="token-chip">{USER_ID}</span>
+                    <span class="token-chip">{TIMESTAMP}</span>
+                    <span class="token-chip">{UUID}</span>
+                    <span class="token-chip">{ORIGINAL_NAME}</span>
+                </div>
+            </div>
+
+            <!-- UPLOAD SETTINGS INPUTS -->
+            <div class="row g-4 mb-4">
+                <!-- 1. DOCUMENT FOLDER -->
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-dark mb-0">Document Report Folder Format</label>
+                        <span class="badge bg-primary-lt px-2 py-0" style="font-size: 10px;">Reports</span>
+                    </div>
+                    <input type="text" name="doc_upload_folder_format" id="doc_upload_folder_format" class="form-control apple-input font-monospace"
+                        value="{{ settings.get('doc_upload_folder_format', 'documents/{DOC_TYPE}/{YEAR}/{DOC_NO}') }}"
+                        placeholder="documents/{DOC_TYPE}/{YEAR}/{DOC_NO}" oninput="updateUploadPreview()">
+                    <div class="mt-2">
+                        <span class="small text-muted d-block mb-1" style="font-size: 11px;">Preview Folder:</span>
+                        <span id="preview_doc_folder" class="preview-pill preview-pill-svc" style="word-break: break-all;">static/uploads/documents/svc/2026/001_08_SVC_26/</span>
+                    </div>
+                </div>
+
+                <!-- 2. DOCUMENT FILE -->
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-dark mb-0">Report File Name Format</label>
+                        <span class="badge bg-primary-lt px-2 py-0" style="font-size: 10px;">Document Files</span>
+                    </div>
+                    <input type="text" name="doc_upload_filename_format" id="doc_upload_filename_format" class="form-control apple-input font-monospace"
+                        value="{{ settings.get('doc_upload_filename_format', '{TIMESTAMP}_{UUID}_{ORIGINAL_NAME}') }}"
+                        placeholder="{TIMESTAMP}_{UUID}_{ORIGINAL_NAME}" oninput="updateUploadPreview()">
+                    <div class="mt-2">
+                        <span class="small text-muted d-block mb-1" style="font-size: 11px;">Preview File:</span>
+                        <span id="preview_doc_file" class="preview-pill preview-pill-svc" style="word-break: break-all;">20260824_143000_a84f2c9d_work_photo.jpg</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: PRINT TEMPLATES -->
+            <div class="mt-5 mb-4 pb-3 border-bottom border-top pt-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(245, 158, 11, 0.1); display: flex; align-items: center; justify-content: center;">
+                        <i class="fa-solid fa-file-invoice text-warning" style="font-size: 16px;"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark" style="font-size: 16px;">Print Templates (HTML)</h5>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HOW TO: DocTask ships without print layouts; each type prints with an uploaded template -->
+            <div class="p-3 bg-light rounded-3 mb-4 small text-muted" style="border: 1px solid #e2e8f0;">
+                <div class="fw-bold text-dark mb-1">
+                    <i class="fa-solid fa-circle-info me-1"></i> Add your own print templates
+                </div>
+                DocTask has no built-in print layouts. For each document type, download the starter file
+                (<i class="fa-solid fa-download"></i>): it lists every variable you can use. Design the page in HTML,
+                then upload it (<i class="fa-solid fa-upload"></i>). Until a template is uploaded, printing shows the
+                list of available variables.
+            </div>
+
+            <div class="row g-3 mb-4">
+                {% for doc_type, label in print_template_labels.items() %}
+                <div class="col-md-6 col-xl-3">
+                    <div class="tpl-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small text-dark">{{ label }} Template</span>
+                            <div class="d-flex gap-1">
+                                <button type="button" class="tpl-icon-btn" title="Upload a new template"
+                                    onclick="document.getElementById('tplFile-{{ doc_type }}').click()">
+                                    <i class="fa-solid fa-upload"></i>
+                                </button>
+                                <a class="tpl-icon-btn" title="Download the template in use (or the starter file)"
+                                    href="{{ url_for('system.download_print_template', doc_type=doc_type) }}">
+                                    <i class="fa-solid fa-download"></i>
+                                </a>
+                                <button type="button" class="tpl-icon-btn" title="Preview with sample data"
+                                    onclick="previewActiveTemplate('{{ doc_type }}')">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {# No name attribute: the file is sent by JS, never with the settings form. #}
+                        <input type="file" id="tplFile-{{ doc_type }}" class="d-none" accept=".html"
+                            onchange="stageTemplate('{{ doc_type }}', this)">
+                        {% if active_templates[doc_type] %}
+                        <div class="small text-success text-break">
+                            <i class="fa-solid fa-check-circle me-1"></i> In use: {{ active_templates[doc_type] }}
+                        </div>
+                        <button type="button" class="btn btn-link btn-sm text-danger fw-bold p-0 mt-1"
+                            onclick="resetTemplate('{{ doc_type }}', '{{ label }}')">
+                            Remove template
+                        </button>
+                        {% else %}
+                        <div class="small text-warning">
+                            <i class="fa-solid fa-circle-exclamation me-1"></i> No template yet
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <div class="d-flex justify-content-end pt-2">
+                <button type="submit" class="btn btn-apple-primary">
+                    <i class="fa-solid fa-check me-2"></i> Save Settings
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Per-type template reset (outside the settings form, which must not nest forms) -->
+<form method="POST" id="templateResetForm" class="d-none"></form>
+
+<!-- RESET TO DEFAULTS -->
+<div class="modal fade" id="resetDefaultsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 20px; border: none;">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h5 class="modal-title fw-bold">
+                    <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i> Reset to Defaults?
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4">
+                <p class="mb-2">Every setting on this page goes back to its default value right away:</p>
+                <ul class="small text-muted mb-3">
+                    <li>Document Number Format, number of digits, and number reset period</li>
+                    <li>Upload Folder Structure &amp; File Naming</li>
+                    <li>The SVC, XPRJ, PRJ and HO print templates are no longer used</li>
+                </ul>
+                <div class="small text-muted">
+                    Documents already created keep their numbers. Uploaded template files are not deleted, only no longer used.
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal" style="border-radius: 10px;">Cancel</button>
+                <form method="POST" action="{{ url_for('system.reset_settings_to_default') }}" class="m-0">
+                    <button type="submit" class="btn btn-danger" style="border-radius: 10px;">
+                        <i class="fa-solid fa-rotate-left me-1"></i> Yes, Reset Everything
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PRINT TEMPLATE PREVIEW -->
+<div class="modal fade" id="templatePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 20px; border: none;">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h5 class="modal-title fw-bold" id="templatePreviewTitle">Preview Template</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4">
+                <div class="small text-muted mb-2" id="templatePreviewNote">Shown with sample data, not real document data.</div>
+                <div class="alert alert-danger d-none" id="templatePreviewError" style="border-radius: 12px; white-space: pre-wrap;"></div>
+                <iframe id="templatePreviewFrame" class="tpl-preview-frame" title="Preview template"></iframe>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal" style="border-radius: 10px;" id="templatePreviewCancel">Close</button>
+                <button type="button" class="btn btn-apple-primary d-none" id="templatePreviewApply" onclick="applyStagedTemplate()">
+                    <i class="fa-solid fa-check me-1"></i> Use This Template
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---- Print templates: preview / upload-then-confirm / reset ----
+    const TEMPLATE_LABELS = {{ print_template_labels | tojson }};
+    const TEMPLATE_URLS = {
+        preview: "{{ url_for('system.preview_print_template', doc_type='__TYPE__') }}",
+        stage: "{{ url_for('system.stage_print_template', doc_type='__TYPE__') }}",
+        apply: "{{ url_for('system.apply_print_template', doc_type='__TYPE__') }}",
+        discard: "{{ url_for('system.discard_print_template', doc_type='__TYPE__') }}",
+        reset: "{{ url_for('system.reset_print_template', doc_type='__TYPE__') }}",
+    };
+    const templateUrl = (name, docType) => TEMPLATE_URLS[name].replace('__TYPE__', docType);
+
+    // The upload waiting for "Use This Template"; discarded if the modal closes without it.
+    let stagedTemplate = null;
+
+    function showTemplateModal({ title, frameUrl = null, error = null, canApply = false }) {
+        document.getElementById('templatePreviewTitle').textContent = title;
+        const frame = document.getElementById('templatePreviewFrame');
+        const errorBox = document.getElementById('templatePreviewError');
+        frame.classList.toggle('d-none', !frameUrl);
+        frame.src = frameUrl || 'about:blank';
+        errorBox.classList.toggle('d-none', !error);
+        errorBox.textContent = error || '';
+        document.getElementById('templatePreviewNote').classList.toggle('d-none', !frameUrl);
+        document.getElementById('templatePreviewApply').classList.toggle('d-none', !canApply);
+        document.getElementById('templatePreviewCancel').textContent = canApply || error ? 'Cancel' : 'Close';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('templatePreviewModal')).show();
+    }
+
+    function previewActiveTemplate(docType) {
+        showTemplateModal({
+            title: `${TEMPLATE_LABELS[docType]} Template Preview (in use)`,
+            frameUrl: templateUrl('preview', docType),
+        });
+    }
+
+    async function stageTemplate(docType, input) {
+        const file = input.files[0];
+        input.value = '';  // picking the same file again must fire onchange again
+        if (!file) return;
+        const body = new FormData();
+        body.append('template', file);
+        try {
+            const response = await fetch(templateUrl('stage', docType), { method: 'POST', body });
+            const data = await response.json();
+            if (!data.ok) {
+                showTemplateModal({ title: `Upload ${TEMPLATE_LABELS[docType]} Template`, error: data.error });
+                return;
+            }
+            stagedTemplate = { docType, token: data.token };
+            showTemplateModal({
+                title: `${TEMPLATE_LABELS[docType]} Template Preview: ${file.name}`,
+                frameUrl: data.preview_url,
+                canApply: true,
+            });
+        } catch (e) {
+            showTemplateModal({ title: `Upload ${TEMPLATE_LABELS[docType]} Template`, error: 'Uploading the template failed. Please try again.' });
+        }
+    }
+
+    async function applyStagedTemplate() {
+        if (!stagedTemplate) return;
+        const { docType, token } = stagedTemplate;
+        stagedTemplate = null;  // applied, so closing the modal must not discard it
+        const response = await fetch(templateUrl('apply', docType), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token }),
+        });
+        const data = await response.json();
+        if (!data.ok) {
+            showTemplateModal({ title: `Upload ${TEMPLATE_LABELS[docType]} Template`, error: data.error });
+            return;
+        }
+        window.location.reload();
+    }
+
+    document.getElementById('templatePreviewModal').addEventListener('hidden.bs.modal', () => {
+        document.getElementById('templatePreviewFrame').src = 'about:blank';
+        if (!stagedTemplate) return;
+        const { docType, token } = stagedTemplate;
+        stagedTemplate = null;
+        fetch(templateUrl('discard', docType), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token }),
+        });
+    });
+
+    async function resetTemplate(docType, label) {
+        const confirmed = await confirmDialog({
+            title: 'Remove the print template?',
+            message: `The ${label} print template will be removed. Printing then shows the list of variables until a new one is uploaded.`,
+            confirmText: 'Yes, Remove',
+        });
+        if (!confirmed) return;
+        const form = document.getElementById('templateResetForm');
+        form.action = templateUrl('reset', docType);
+        form.submit();
+    }
+
+    function updateLivePreview() {
+        const svcFmt = document.getElementById('svc_format').value || '{NO}/{MM}/SVC/{YY}';
+        const xprjFmt = document.getElementById('xprj_format').value || '{NO}/{MM}/XPRJ/{YY}';
+        const prjFmt = document.getElementById('prj_format').value || '{NO}/PRJ/{YY}';
+        const hoFmt = document.getElementById('ho_format').value || '{NO}/HO/{YY}';
+        const padding = parseInt(document.getElementById('doc_no_padding').value) || 3;
+
+        const now = new Date();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yy = String(now.getFullYear()).slice(-2);
+        const yyyy = String(now.getFullYear());
+        const romanMonths = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        const romanMM = romanMonths[now.getMonth()];
+        const seq = String(1).padStart(padding, '0');
+
+        function replaceTokens(fmt) {
+            return fmt.replace(/{NO}/g, seq)
+                .replace(/{MM}/g, mm)
+                .replace(/{ROMAN_MM}/g, romanMM)
+                .replace(/{YY}/g, yy)
+                .replace(/{YYYY}/g, yyyy);
+        }
+
+        document.getElementById('preview_svc').innerText = replaceTokens(svcFmt);
+        document.getElementById('preview_xprj').innerText = replaceTokens(xprjFmt);
+        document.getElementById('preview_prj').innerText = replaceTokens(prjFmt);
+        document.getElementById('preview_ho').innerText = replaceTokens(hoFmt);
+    }
+
+    function updateUploadPreview() {
+        const docFolderFmt = document.getElementById('doc_upload_folder_format').value || 'documents/{DOC_TYPE}/{YEAR}/{DOC_NO}';
+        const docFileFmt = document.getElementById('doc_upload_filename_format').value || '{TIMESTAMP}_{UUID}_{ORIGINAL_NAME}';
+
+        const now = new Date();
+        const yyyy = String(now.getFullYear());
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const timestamp = yyyy + mm + dd + '_143000';
+
+        function cleanSegment(val) {
+            return (val || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'unknown';
+        }
+
+        function resolveFolder(fmt) {
+            let res = fmt.replace(/{DOC_TYPE}/g, 'svc')
+                         .replace(/{DOC_NO}/g, '001_08_SVC_26')
+                         .replace(/{YEAR}/g, yyyy)
+                         .replace(/{YYYY}/g, yyyy)
+                         .replace(/{MONTH}/g, mm)
+                         .replace(/{MM}/g, mm)
+                         .replace(/{DAY}/g, dd)
+                         .replace(/{DD}/g, dd)
+                         .replace(/{CLIENT_NAME}/g, 'Example_Client')
+                         .replace(/{USER_ID}/g, '1')
+                         .replace(/{TIMESTAMP}/g, timestamp);
+            
+            let segments = res.replace(/\\/g, '/').split('/').map(s => cleanSegment(s)).filter(s => s.length > 0);
+            return 'static/uploads/' + segments.join('/') + '/';
+        }
+
+        function resolveFile(fmt, defaultOrig) {
+            let res = fmt.replace(/{DOC_TYPE}/g, 'svc')
+                         .replace(/{DOC_NO}/g, '001_08_SVC_26')
+                         .replace(/{YEAR}/g, yyyy)
+                         .replace(/{YYYY}/g, yyyy)
+                         .replace(/{MONTH}/g, mm)
+                         .replace(/{MM}/g, mm)
+                         .replace(/{DAY}/g, dd)
+                         .replace(/{DD}/g, dd)
+                         .replace(/{CLIENT_NAME}/g, 'Example_Client')
+                         .replace(/{USER_ID}/g, '1')
+                         .replace(/{TIMESTAMP}/g, timestamp)
+                         .replace(/{UUID}/g, 'a84f2c9d')
+                         .replace(/{ORIGINAL_NAME}/g, defaultOrig);
+            
+            let clean = cleanSegment(res);
+            if (!/\.(jpg|jpeg|png|webp|pdf)$/i.test(clean)) {
+                clean += '.jpg';
+            }
+            return clean;
+        }
+
+        document.getElementById('preview_doc_folder').innerText = resolveFolder(docFolderFmt);
+        document.getElementById('preview_doc_file').innerText = resolveFile(docFileFmt, 'work_photo.jpg');
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        updateLivePreview();
+        updateUploadPreview();
+    });
+</script>
+{% endblock %}

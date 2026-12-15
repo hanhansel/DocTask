@@ -1,0 +1,166 @@
+{# Shared confirmation popup for Approve / Completed / Void / Hold.
+   Open it with openStatusConfirm(element); the element carries:
+     data-url       review endpoint of the document
+     data-impacts   DocumentService.status_change_impacts(...) as JSON
+     data-action    optional, "approve" for the Approve button (otherwise a status change)
+     data-redirect  optional, page to return to after saving #}
+<div class="modal fade" id="statusConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <form method="POST" id="statusConfirmForm" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" id="statusConfirmAction" value="" disabled>
+                <input type="hidden" name="status" id="statusConfirmStatus" value="" disabled>
+                <input type="hidden" name="redirect_to" id="statusConfirmRedirect" value="">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="statusConfirmTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <p class="mb-3 text-dark" id="statusConfirmQuestion"></p>
+
+                    <div id="statusConfirmBlocked" class="p-3 mb-3 rounded-3 d-none small fw-semibold"
+                        style="background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;">
+                        <i class="fa-solid fa-circle-xmark me-1"></i> <span></span>
+                    </div>
+
+                    <div id="statusConfirmMissing" class="p-3 mb-3 rounded-3 d-none" style="background: #fffbeb; border: 1px solid #fde68a;">
+                        <div class="fw-bold text-dark mb-1" style="font-size: 13.5px;">
+                            <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> The following data is incomplete:
+                        </div>
+                        <ul class="small text-secondary mb-0 ps-3"></ul>
+                    </div>
+
+                    <div id="statusConfirmCascade" class="p-3 mb-3 rounded-3 d-none" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <div class="fw-bold text-dark mb-1" style="font-size: 13.5px;">
+                            <i class="fa-solid fa-link text-primary me-1"></i> Also changes:
+                        </div>
+                        <ul class="small text-secondary mb-0 ps-3"></ul>
+                    </div>
+
+                    <div class="small fw-semibold" id="statusConfirmFinalBox" style="color: #b91c1c;">
+                        <i class="fa-solid fa-lock me-1" id="statusConfirmFinalIcon"></i> <span id="statusConfirmFinal"></span>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-mac-secondary btn-apple-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-apple-pill fw-bold" id="statusConfirmSubmit"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Wording and styling per target status; Completed and Void are final.
+    const STATUS_CONFIRM_TEXT = {
+        Online: {
+            title: label => `Change the ${label} status?`,
+            question: name => `The status of ${name} will be changed to Online.`,
+            note: 'This status can be changed again at any time.',
+            isFinal: false,
+            buttonClass: 'btn-mac-primary',
+            button: '<i class="fa-solid fa-arrows-rotate me-1"></i> Yes, Change Status',
+        },
+        'Pending Approval': {
+            title: label => `Change the ${label} status?`,
+            question: name => `The status of ${name} will be changed to Pending Approval.`,
+            note: 'This status can be changed again at any time.',
+            isFinal: false,
+            buttonClass: 'btn-mac-primary',
+            button: '<i class="fa-solid fa-arrows-rotate me-1"></i> Yes, Change Status',
+        },
+        Completed: {
+            title: label => `Complete ${label}?`,
+            question: name => `Is all the data of ${name} correct, and should this document be completed?`,
+            note: 'Completed is final: the document can no longer be changed or reopened.',
+            isFinal: true,
+            buttonClass: 'btn-mac-success',
+            button: '<i class="fa-solid fa-check-double me-1"></i> Yes, Complete',
+        },
+        Void: {
+            title: label => `Void ${label}?`,
+            question: name => `Are you sure you want to void ${name}? Void is for documents that will not be carried out.`,
+            note: 'Void is final: the document can no longer be changed or reactivated.',
+            isFinal: true,
+            buttonClass: 'btn-danger',
+            button: '<i class="fa-solid fa-ban me-1"></i> Yes, Void Document',
+        },
+        Hold: {
+            title: label => `Hold ${label}?`,
+            question: name => `${name} will be paused: it is hidden from scheduling and from the technician app until it is reactivated.`,
+            note: 'The document can be reactivated at any time by setting its status back to Online.',
+            isFinal: false,
+            buttonClass: 'btn-warning text-white',
+            button: '<i class="fa-solid fa-pause me-1"></i> Yes, Hold Document',
+        },
+    };
+
+    function openStatusConfirm(trigger) {
+        const impacts = JSON.parse(trigger.dataset.impacts || '{}');
+        const text = STATUS_CONFIRM_TEXT[impacts.target] || STATUS_CONFIRM_TEXT.Completed;
+        const isApprove = trigger.dataset.action === 'approve';
+        const docName = `${impacts.doc_label} ${impacts.doc_no}`;
+
+        document.getElementById('statusConfirmForm').action = trigger.dataset.url;
+        // Exactly one of action/status is posted; the disabled one is left out of the form data.
+        const actionInput = document.getElementById('statusConfirmAction');
+        const statusInput = document.getElementById('statusConfirmStatus');
+        actionInput.disabled = !isApprove;
+        actionInput.value = isApprove ? 'approve' : '';
+        statusInput.disabled = isApprove;
+        statusInput.value = impacts.target;
+        document.getElementById('statusConfirmRedirect').value = trigger.dataset.redirect || '';
+
+        document.getElementById('statusConfirmTitle').textContent = text.title(impacts.doc_label);
+        document.getElementById('statusConfirmQuestion').textContent = text.question(docName);
+
+        const fillList = (boxId, entries) => {
+            const box = document.getElementById(boxId);
+            const list = box.querySelector('ul');
+            list.replaceChildren(...(entries || []).map(text => {
+                const li = document.createElement('li');
+                li.textContent = text;
+                return li;
+            }));
+            box.classList.toggle('d-none', !(entries && entries.length));
+        };
+        fillList('statusConfirmMissing', impacts.missing);
+        fillList('statusConfirmCascade', impacts.cascade);
+
+        document.getElementById('statusConfirmFinal').textContent = text.note;
+        document.getElementById('statusConfirmFinalBox').style.color = text.isFinal ? '#b91c1c' : '#475569';
+        document.getElementById('statusConfirmFinalIcon').className =
+            `fa-solid ${text.isFinal ? 'fa-lock' : 'fa-circle-info'} me-1`;
+
+        // A blocked change (e.g. an SVC of the follow-up chain is on Hold) cannot be confirmed.
+        const blockedBox = document.getElementById('statusConfirmBlocked');
+        blockedBox.querySelector('span').textContent = impacts.blocked || '';
+        blockedBox.classList.toggle('d-none', !impacts.blocked);
+
+        const submit = document.getElementById('statusConfirmSubmit');
+        submit.className = `btn btn-sm btn-apple-pill fw-bold ${text.buttonClass}`;
+        submit.innerHTML = text.button;
+        submit.disabled = Boolean(impacts.blocked);
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('statusConfirmModal')).show();
+    }
+
+    // A status dropdown has no save button: picking another status opens the popup at once,
+    // and closing the popup without confirming puts the dropdown back.
+    let statusConfirmSaving = false;
+    document.getElementById('statusConfirmForm').addEventListener('submit', () => { statusConfirmSaving = true; });
+    document.querySelectorAll('form[data-status-form]').forEach(form => {
+        const select = form.querySelector('select[name="status"]');
+        const current = select.value;
+        select.addEventListener('change', () => {
+            const option = select.selectedOptions[0];
+            if (!option || option.value === current || !option.dataset.impacts) return;
+            openStatusConfirm(option);
+            document.getElementById('statusConfirmModal').addEventListener('hidden.bs.modal', () => {
+                if (!statusConfirmSaving) select.value = current;
+            }, { once: true });
+        });
+        form.addEventListener('submit', event => event.preventDefault());  // only the popup saves
+    });
+</script>
